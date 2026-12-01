@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.Filter
 import android.widget.Filterable
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -274,13 +275,16 @@ class AppDrawerAdapter(
                 if (appModel.isNew) append(" ✦")
             }
             appTitle.gravity = appLabelGravity
-            // Indicador de carpeta alineado a la derecha de la fila
-            appTitle.setCompoundDrawablesWithIntrinsicBounds(
-                0,
-                0,
-                if (isFolder) R.drawable.ic_chevron_right else 0,
-                0,
-            )
+            // Indicador de carpeta alineado a la derecha, escalado con el tamaño de texto
+            if (isFolder) {
+                val maxSize = (24 * root.resources.displayMetrics.density).toInt()
+                val iconSize = (appTitle.textSize * 0.7f).toInt().coerceAtMost(maxSize)
+                val chevron = ContextCompat.getDrawable(root.context, R.drawable.ic_chevron_right)
+                chevron?.setBounds(0, 0, iconSize, iconSize)
+                appTitle.setCompoundDrawables(null, null, chevron, null)
+            } else {
+                appTitle.setCompoundDrawables(null, null, null, null)
+            }
             otherProfileIndicator.isVisible = appModel.user != myUserHandle
 
             appTitle.setOnClickListener { clickListener(appModel) }
