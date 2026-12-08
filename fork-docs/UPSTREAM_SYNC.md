@@ -37,12 +37,13 @@ Configuración esperada:
 - `origin`: repositorio del fork personalizado.
 - `upstream`: repositorio original de Olauncher.
 
-### Estado actual (2026-11-22)
+### Estado actual (2026-12-08)
 
 - `origin`: `https://github.com/ryosoftware/Olauncher.git` (fork).
 - No existe remoto `upstream`; el repositorio original es `https://github.com/tanujnotes/Olauncher.git`.
-- Rama `master` en `b3b8b86`, 18 commits por delante de `2606973`.
-- MOD-013 (backup/restore) está en el árbol de trabajo, sin commit.
+- Rama `master` en `6192b69` (tag `v6.11.5-6`), 25 commits por delante de `2606973`.
+- Última sincronización: merge `fbad0fd` (2026-11-20), que integra upstream hasta `480d897` (PR #791).
+- El árbol de trabajo está limpio; no hay cambios propios sin commit.
 
 Antes de la primera sincronización:
 
@@ -242,7 +243,8 @@ Mantener un historial de las operaciones de sincronización.
 | Fecha | Commit de upstream | Commit del fork | Resultado | Observaciones |
 |---|---|---|---|---|
 | 2026-11-10 | `2606973` | `0dc1c57` | Sin sincronizar | Base del fork; 9 commits propios; hay cambios locales pendientes |
-| 2026-11-22 | `2606973` | `b3b8b86` + MOD-013 | Sin sincronizar | `origin` apunta al fork; falta añadir `upstream`; MOD-013 sin commit |
+| 2026-11-20 | `480d897` | `fbad0fd` | Merge realizado | Integrados `51bd5b2` y PR #791 (solo `fastlane/`); sin conflictos |
+| 2026-12-08 | `480d897` | `6192b69` | Sin cambios nuevos | `origin` al día con el fork; sigue faltando el remoto `upstream` |
 
 ## 12. Recuperación y reversión
 

@@ -27,7 +27,7 @@ Este documento es una referencia técnica viva y debe actualizarse siempre que s
 
 ## 3. Información del repositorio
 
-Datos comprobados en Git y en la configuración real del proyecto a 2026-11-13.
+Datos comprobados en Git y en la configuración real del proyecto a 2026-12-08.
 
 | Propiedad | Valor |
 |---|---|
@@ -38,14 +38,14 @@ Datos comprobados en Git y en la configuración real del proyecto a 2026-11-13.
 | Rama principal de desarrollo | `master` |
 | Rama de upstream | No configurada; el remoto `origin` apunta al fork |
 | Commit original de referencia | `2606973` (v6.11.5) |
-| Último commit de upstream integrado | `2606973` (no se ha sincronizado nada posterior) |
-| Commit actual del fork | `b3b8b86` + MOD-013 en el árbol de trabajo |
+| Último commit de upstream integrado | `480d897` (merge `fbad0fd`, 2026-11-20; incluye `51bd5b2` y PR #791) |
+| Commit actual del fork | `6192b69` (tag `v6.11.5-6`) |
 | Lenguaje principal | Kotlin |
 | Sistema de construcción | Gradle 8.9.1, Android Gradle Plugin 8.9.1 |
 | SDK | compileSdk 36, minSdk 24, targetSdk 36 |
-| Versión actual en el árbol de trabajo | versionCode 117, versionName `v6.11.5-4` |
+| Versión actual en el árbol de trabajo | versionCode 117, versionName `v6.11.5-6` |
 
-El fork está **18 commits por delante** de `2606973`, con MOD-013 pendiente de commit. `origin` apunta al repositorio del fork; no hay remoto `upstream` configurado y habrá que añadirlo antes de la primera sincronización.
+El fork está **25 commits por delante** de `2606973` y no tiene cambios propios sin commit. Ya se ha integrado un merge de upstream (`fbad0fd`). `origin` apunta al repositorio del fork; no hay remoto `upstream` configurado y habrá que añadirlo antes de la próxima sincronización.
 
 ## 4. Resumen de funcionalidades propias
 
@@ -72,8 +72,9 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 | MOD-010 | Preferencia interna de teclado automático dentro de carpetas | Implementada; validación manual pendiente | `FolderRepository.kt`, `FolderDrawerController.kt`, `AppDrawerFragment.kt` | `3836b32` |
 | MOD-011 | Búsqueda recursiva en carpetas y subcarpetas | Implementada; validación manual pendiente | `FolderStore.kt`, `FolderDrawerController.kt`, `AppDrawerAdapter.kt`, `AppDrawerFragment.kt`, tests | `3836b32` |
 | MOD-012 | Eliminar warning de `RecyclerView.scrollTo` en las transiciones del App Drawer | Implementada; validación manual pendiente | `res/layout/fragment_app_drawer.xml`, `res/layout-land/fragment_app_drawer.xml`, `app/build.gradle` | `5719143` |
-| MOD-013 | Backup/restore manual de ajustes en JSON | Implementada; validación manual pendiente | `backup/PrefsBackup.kt`, `backup/BackupRestoreController.kt`, `SettingsFragment.kt`, layouts, strings, tests | Sin commit |
-| MOD-014 | Evitar que el App Drawer quede vacío al volver del selector de carpetas | Implementada; validación manual pendiente | `AppDrawerAdapter.kt` | Sin commit |
+| MOD-013 | Backup/restore manual de ajustes en JSON | Implementada; validación manual pendiente | `backup/PrefsBackup.kt`, `backup/BackupRestoreController.kt`, `SettingsFragment.kt`, layouts, strings, tests | `107ee5b` |
+| MOD-014 | Evitar que el App Drawer quede vacío al volver del selector de carpetas | Implementada; validación manual pendiente | `AppDrawerAdapter.kt` | `8994e2f` |
+| MOD-015 | Escalar el indicador de carpeta con el tamaño de texto | Implementada; validación manual pendiente | `AppDrawerAdapter.kt`, `app/build.gradle` | `6192b69` |
 
 ### Detalles relevantes
 
@@ -91,6 +92,7 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 - **MOD-012:** la raíz del App Drawer conserva `animateLayoutChanges="true"`. Al ser el `RecyclerView` hijo directo, cada `LayoutTransition` (abrir/cerrar carpeta, cambio de visibilidad de `folderPath`, refresco de lista) llamaba a `View.scrollTo()` sobre él y `RecyclerView` registraba `RecyclerView does not support scrolling to an absolute position`. Se intercala un `FrameLayout` envolvente que recibe la animación; el RecyclerView queda como nieto y deja de recibir `scrollTo`. No cambia el comportamiento ni las animaciones. El mismo commit incluye el bump de versión a `v6.11.5-3`.
 - **MOD-013:** backup/restore manual de **todas** las preferencias de `app.olauncher` en un JSON legible versionado. `PrefsBackup` conserva el tipo de cada valor (`Boolean`, `Int`, `Long`, `Float`, `String`, `Set<String>`), valida formato/versión y restaura con `clear()` + escritura + `commit()` en una sola operación. `BackupRestoreController` encapsula el selector SAF, la E/S, el diálogo de confirmación y el refresco; `SettingsFragment` solo lo instancia y delega. Tras restaurar se reprograma o cancela el worker de wallpaper y se recrea la actividad. No se hace copia automática previa ni se modifica la versión de la app. Para que el selector SAF no destruya el fragmento que espera el resultado, `MainActivity` expone `setKeepScreenOnStop`; con el flag activo, `onStop` y `onUserLeaveHint` no vuelven a Home. El flag se limpia en `onStart` y al recibir el resultado.
 - **MOD-014:** al volver de `FolderPickerFragment`, la restauración de la vista del `SearchView` dispara un filtro con query vacía antes de que `onStart` popule el adapter. Ese filtro se ejecuta sobre una lista vacía y su resultado podía publicarse después de `setAppList`, dejando el App Drawer en blanco hasta cerrarlo y reabrirlo. `AppDrawerAdapter` mantiene una versión de lista (`AtomicInteger`) y descarta los resultados de filtros lanzados antes de la última actualización; además ignora un resultado vacío con query vacía si la lista actual ya tiene elementos. No cambia el comportamiento de búsqueda normal.
+- **MOD-015:** el chevron de carpeta se dibuja como drawable `ic_chevron_right` con límites proporcionales al `textSize` de la etiqueta (`textSize * 0.7`, máximo 24 dp) y se limpia en las filas que no son carpeta. Evita que el indicador quede desproporcionado cuando el usuario cambia el tamaño de texto. El mismo commit sube la versión a `v6.11.5-6`.
 
 ## 6. Arquitectura y decisiones de implementación
 
@@ -119,7 +121,7 @@ Comprobado con `git diff 2606973..HEAD` y el árbol de trabajo.
 | `app/src/test/java/app/olauncher/backup/PrefsBackupTest.kt` | Backup/restore | Pruebas de serialización | Bajo |
 | `ui/SettingsFragment.kt` | Carpetas y backup/restore | Navegación, selector, teclado, refresco y enlace del backup | Alto |
 | `MainActivity.kt` | Backup/restore | Evitar volver a Home mientras el selector SAF está abierto | Medio |
-| `ui/AppDrawerAdapter.kt` | Carpetas | Indicador, acciones, etiquetas, enlace de filas, corpus de búsqueda y filtro versionado (MOD-014) | Alto |
+| `ui/AppDrawerAdapter.kt` | Carpetas | Indicador, acciones, etiquetas, enlace de filas, corpus de búsqueda, filtro versionado (MOD-014) y escalado del chevron (MOD-015) | Alto |
 | `ui/AppDrawerFragment.kt` | Carpetas | Navegación, selector, teclado y refresco | Alto |
 | `ui/HomeFragment.kt` | Carpetas | Carpetas en escritorio y swipe | Medio |
 | `res/layout/adapter_app_drawer.xml` | Carpetas | Celda «Carpeta» | Medio |
@@ -133,7 +135,7 @@ Comprobado con `git diff 2606973..HEAD` y el árbol de trabajo.
 | `res/layout/adapter_folder_picker_row.xml`, `dialog_folder_name.xml` | Carpetas | Selector y alta | Bajo |
 | `gradle/libs.versions.toml`, `app/build.gradle` | Backup/restore | `org.json` solo para pruebas JVM | Bajo |
 
-MOD-010 (preferencia de teclado en carpetas) y MOD-011 (búsqueda recursiva) están confirmadas en `3836b32`; MOD-012 está confirmada en `5719143`. MOD-009 ya está confirmada en `c1ea348`. MOD-013 (backup/restore) y MOD-014 (App Drawer vacío al volver del selector) están en el árbol de trabajo, sin commit.
+MOD-010 (preferencia de teclado en carpetas) y MOD-011 (búsqueda recursiva) están confirmadas en `3836b32`; MOD-012 está confirmada en `5719143`. MOD-009 ya está confirmada en `c1ea348`. MOD-013 está en `107ee5b`; MOD-014 en `8994e2f`; MOD-015 en `6192b69`. No hay cambios propios sin commit.
 
 ## 8. Pruebas y prevención de regresiones
 
@@ -174,6 +176,10 @@ Resultados reales (2026-11-22, tras MOD-014):
 - `lintDebug`: mismos **22 errores y 107 avisos** preexistentes; sin hallazgos en `AppDrawerAdapter.kt`.
 - Pendiente de validación manual: volver del selector de carpetas desde la raíz y desde una carpeta, con y sin búsqueda, comprobando que la lista sigue visible.
 
+Resultados reales (2026-12-01, tras MOD-015):
+
+- No se registraron ejecuciones nuevas de pruebas para este commit; el cambio solo ajusta el tamaño y la limpieza del drawable del chevron.
+
 Pruebas manuales realizadas durante el desarrollo:
 
 - Crear, abrir, anidar, renombrar y quitar carpetas.
@@ -194,7 +200,7 @@ Pendiente de validación manual de MOD-013:
 - Cancelar los diálogos de selección y confirmación sin modificar datos.
 - Abrir un archivo inválido y comprobar que no se altera nada.
 
-Pendiente de validación manual: comportamiento final de MOD-010 y MOD-011 (teclado y búsqueda recursiva en dispositivos reales), comprobar en dispositivo que desaparece el warning `RecyclerView does not support scrolling...` con MOD-012 y una pasada completa de aceptación.
+Pendiente de validación manual: comportamiento final de MOD-010 y MOD-011 (teclado y búsqueda recursiva en dispositivos reales), comprobar en dispositivo que desaparece el warning `RecyclerView does not support scrolling...` con MOD-012, comprobar que el chevron de carpeta escala con el tamaño de texto (MOD-015) y una pasada completa de aceptación.
 
 No existen pruebas instrumentadas en el proyecto.
 
@@ -230,8 +236,11 @@ Cualquier agente que trabaje en este repositorio debe:
 | 2026-11-13 | Preferencia de teclado automático dentro de carpetas | Carpetas | `3836b32` |
 | 2026-11-13 | Búsqueda recursiva en carpetas y subcarpetas | Carpetas | `3836b32` |
 | 2026-11-14 | Eliminar warning de `RecyclerView.scrollTo` con wrapper | Carpetas | `5719143` |
-| 2026-11-22 | Backup/restore manual de ajustes en JSON | Backup/restore | Sin commit |
-| 2026-11-22 | Evitar App Drawer vacío al volver del selector de carpetas | Carpetas | Sin commit |
+| 2026-11-20 | Merge de upstream (PR #791, fastlane) | Infraestructura | `fbad0fd` |
+| 2026-11-22 | Backup/restore manual de ajustes en JSON | Backup/restore | `107ee5b` |
+| 2026-11-22 | Evitar App Drawer vacío al volver del selector de carpetas | Carpetas | `8994e2f` |
+| 2026-11-22 | Bump de versión a `v6.11.5-5` | Infraestructura | `ecf3a14` |
+| 2026-12-01 | Escalado del indicador de carpeta con el tamaño de texto | Carpetas | `6192b69` |
 
 ## 11. Problemas conocidos y deuda técnica
 

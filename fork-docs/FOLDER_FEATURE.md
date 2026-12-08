@@ -706,7 +706,7 @@ Si durante el desarrollo se acuerda modificar algún comportamiento:
 
 ---
 
-# Anexo: estado de implementación en este fork (2026-11-22)
+# Anexo: estado de implementación en este fork (2026-12-08)
 
 Este anexo describe cómo se ha implementado la especificación y las diferencias conscientes
 respecto al texto original. La especificación sigue siendo la referencia funcional.
@@ -739,6 +739,8 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
   proponía `true`.
 - El título dentro de una carpeta muestra solo el nombre de la carpeta actual, no la ruta.
 - El título puede ocupar varias líneas.
+- El indicador de carpeta es el drawable `ic_chevron_right`, alineado a la derecha y escalado con
+  el tamaño de texto (MOD-015).
 - La celda de acción «Carpeta» usa el texto corto «Folder»/«Carpeta» con icono.
 - La retirada de una carpeta muestra «Quitar» si quedan referencias y «Borrar» si es la última.
 - «Mover a la raíz» rechaza el movimiento si ya existe otra carpeta con el mismo nombre en la raíz.
@@ -778,5 +780,6 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
 ## Commits de referencia
 
 `7a7eb43`, `163128b`, `095ba5c`, `452cd3d`, `2b6c64f`, `c55f5a9`, `dac1090`, `6fc1019`,
-`0dc1c57`, `c1ea348`, `3836b32` (MOD-010/MOD-011), `5719143` (MOD-012), `b3b8b86` (documentación).
-MOD-013 está pendiente de commit.
+`0dc1c57`, `c1ea348`, `3836b32` (MOD-010/MOD-011), `5719143` (MOD-012), `b3b8b86` (documentación),
+`107ee5b` (MOD-013), `8994e2f` (MOD-014), `6192b69` (MOD-015).
+El merge de upstream está en `fbad0fd` (integra `480d897`).
