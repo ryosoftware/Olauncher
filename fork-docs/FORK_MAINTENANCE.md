@@ -43,9 +43,9 @@ Datos comprobados en Git y en la configuración real del proyecto a 2026-12-08.
 | Lenguaje principal | Kotlin |
 | Sistema de construcción | Gradle 8.9.1, Android Gradle Plugin 8.9.1 |
 | SDK | compileSdk 36, minSdk 24, targetSdk 36 |
-| Versión actual en el árbol de trabajo | versionCode 117, versionName `v6.11.5-6` |
+| Versión actual en el árbol de trabajo | versionCode 117, versionName `v6.11.5-7` (bump sin commit) |
 
-El fork está **25 commits por delante** de `2606973`. Ya se ha integrado un merge de upstream (`fbad0fd`). `origin` apunta al repositorio del fork; no hay remoto `upstream` configurado y habrá que añadirlo antes de la próxima sincronización. Hay cambios propios sin commit (MOD-016).
+El fork está **25 commits por delante** de `2606973`. Ya se ha integrado un merge de upstream (`fbad0fd`). `origin` apunta al repositorio del fork; no hay remoto `upstream` configurado y habrá que añadirlo antes de la próxima sincronización. Hay cambios propios sin commit (MOD-016, MOD-017 y el bump de versión a `v6.11.5-7`).
 
 ## 4. Resumen de funcionalidades propias
 
@@ -53,6 +53,7 @@ El fork está **25 commits por delante** de `2606973`. Ya se ha integrado un mer
 |---|---|---|
 | Gestión avanzada de carpetas | Implementada; validación manual en curso | `../FOLDER_FEATURE.md` |
 | Backup/restore manual de ajustes | Implementada; validación manual pendiente | Este documento |
+| Vibración al abrir el App Drawer | Implementada; validación manual pendiente | Este documento |
 
 Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita adaptación, Obsoleta.
 
@@ -76,6 +77,7 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 | MOD-014 | Evitar que el App Drawer quede vacío al volver del selector de carpetas | Implementada; validación manual pendiente | `AppDrawerAdapter.kt` | `8994e2f` |
 | MOD-015 | Escalar el indicador de carpeta con el tamaño de texto | Implementada; validación manual pendiente | `AppDrawerAdapter.kt`, `app/build.gradle` | `6192b69` |
 | MOD-016 | Rechazar entrada de búsqueda sin coincidencias en el App Drawer | Implementada; validada manualmente por el usuario | `AppDrawerFragment.kt`, `AndroidManifest.xml` | pendiente (sin commit) |
+| MOD-017 | Vibración háptica al abrir el App Drawer con swipe up | Implementada; validación manual pendiente | `helper/Extensions.kt`, `ui/HomeFragment.kt`, `ui/AppDrawerFragment.kt` | pendiente (sin commit) |
 
 ### Detalles relevantes
 
@@ -95,6 +97,7 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 - **MOD-014:** al volver de `FolderPickerFragment`, la restauración de la vista del `SearchView` dispara un filtro con query vacía antes de que `onStart` popule el adapter. Ese filtro se ejecuta sobre una lista vacía y su resultado podía publicarse después de `setAppList`, dejando el App Drawer en blanco hasta cerrarlo y reabrirlo. `AppDrawerAdapter` mantiene una versión de lista (`AtomicInteger`) y descarta los resultados de filtros lanzados antes de la última actualización; además ignora un resultado vacío con query vacía si la lista actual ya tiene elementos. No cambia el comportamiento de búsqueda normal.
 - **MOD-015:** el chevron de carpeta se dibuja como drawable `ic_chevron_right` con límites proporcionales al `textSize` de la etiqueta (`textSize * 0.7`, máximo 24 dp) y se limpia en las filas que no son carpeta. Evita que el indicador quede desproporcionado cuando el usuario cambia el tamaño de texto. El mismo commit sube la versión a `v6.11.5-6`.
 - **MOD-016:** al escribir en la búsqueda del App Drawer, si el nuevo texto no produce coincidencias se rechaza el carácter añadido, se restaura la última consulta aceptada y se emite una vibración corta. La comprobación es síncrona y local a `AppDrawerFragment`, reutilizando `appLabelMatches` sobre `adapter.searchCorpus ?: adapter.appsList` (misma fuente que el filtro, con corpus recursivo de MOD-011). No se bloquean borrados, composición IME/CJK ni consultas que empiezan por `!`. Se añade `android.permission.VIBRATE`. El cambio es deliberadamente pequeño para minimizar conflictos con upstream.
+- **MOD-017:** nueva extensión `Context.vibrateTap(durationMs = 40L)` en `helper/Extensions.kt` que contiene la lógica antes privada en `AppDrawerFragment.vibrateNoMatch()` (misma compatibilidad: `VibratorManager` desde API 31, `VibrationEffect` desde API 26, fallback anterior, sin vibrar si `hasVibrator()` es falso y excepciones silenciadas). `vibrateNoMatch()` delega en ella sin cambiar el comportamiento de la búsqueda. `HomeFragment.showAppList()` invoca `vibrateTap()` al inicio solo cuando `flag == FLAG_LAUNCH_APP`, por lo que vibra el swipe up hacia el App Drawer y no vibran los pickers de selección de app, la navegación desde Ajustes ni la apertura de carpetas. No añade preferencia ni interfaz; reutiliza el permiso `VIBRATE` de MOD-016.
 
 ## 6. Arquitectura y decisiones de implementación
 
@@ -121,12 +124,13 @@ Comprobado con `git diff 2606973..HEAD` y el árbol de trabajo.
 | `app/src/test/java/app/olauncher/folders/` (2 archivos) | Carpetas | Pruebas del modelo | Bajo |
 | `app/src/main/java/app/olauncher/backup/` (2 archivos) | Backup/restore | Núcleo JSON y controlador de UI aislados | Bajo |
 | `app/src/test/java/app/olauncher/backup/PrefsBackupTest.kt` | Backup/restore | Pruebas de serialización | Bajo |
+| `app/src/main/java/app/olauncher/helper/Extensions.kt` | Vibración | Helper compartido por la búsqueda sin coincidencias y la apertura del drawer (MOD-017) | Bajo |
 | `ui/SettingsFragment.kt` | Carpetas y backup/restore | Navegación, selector, teclado, refresco y enlace del backup | Alto |
 | `MainActivity.kt` | Backup/restore | Evitar volver a Home mientras el selector SAF está abierto | Medio |
 | `ui/AppDrawerAdapter.kt` | Carpetas | Indicador, acciones, etiquetas, enlace de filas, corpus de búsqueda, filtro versionado (MOD-014) y escalado del chevron (MOD-015) | Alto |
-| `ui/AppDrawerFragment.kt` | Carpetas / búsqueda | Navegación, selector, teclado, refresco y rechazo de búsqueda sin coincidencias | Alto |
-| `ui/HomeFragment.kt` | Carpetas | Carpetas en escritorio y swipe | Medio |
-| `app/src/main/AndroidManifest.xml` | Búsqueda/App Drawer | Permiso `VIBRATE` para feedback al rechazar búsqueda sin coincidencias | Bajo |
+| `ui/AppDrawerFragment.kt` | Carpetas / búsqueda | Navegación, selector, teclado, refresco, rechazo de búsqueda sin coincidencias y delegación de la vibración (MOD-017) | Alto |
+| `ui/HomeFragment.kt` | Carpetas / vibración | Carpetas en escritorio y swipe; vibración al abrir el drawer (MOD-017) | Medio |
+| `app/src/main/AndroidManifest.xml` | Búsqueda/App Drawer | Permiso `VIBRATE` para feedback al rechazar búsqueda sin coincidencias y a la apertura del drawer (MOD-017) | Bajo |
 | `res/layout/adapter_app_drawer.xml` | Carpetas | Celda «Carpeta» | Medio |
 | `res/layout/fragment_app_drawer.xml` y `layout-land/...` | Carpetas | Título de carpeta, `searchRow` y wrapper del RecyclerView (MOD-012) | Medio |
 | `res/layout/fragment_settings.xml` y `layout-land/...` | Backup/restore | Un `<include>` del bloque de backup | Medio |
@@ -138,7 +142,7 @@ Comprobado con `git diff 2606973..HEAD` y el árbol de trabajo.
 | `res/layout/adapter_folder_picker_row.xml`, `dialog_folder_name.xml` | Carpetas | Selector y alta | Bajo |
 | `gradle/libs.versions.toml`, `app/build.gradle` | Backup/restore | `org.json` solo para pruebas JVM | Bajo |
 
-MOD-010 (preferencia de teclado en carpetas) y MOD-011 (búsqueda recursiva) están confirmadas en `3836b32`; MOD-012 está confirmada en `5719143`. MOD-009 ya está confirmada en `c1ea348`. MOD-013 está en `107ee5b`; MOD-014 en `8994e2f`; MOD-015 en `6192b69`. MOD-016 está implementada y validada manualmente, pendiente de commit.
+MOD-010 (preferencia de teclado en carpetas) y MOD-011 (búsqueda recursiva) están confirmadas en `3836b32`; MOD-012 está confirmada en `5719143`. MOD-009 ya está confirmada en `c1ea348`. MOD-013 está en `107ee5b`; MOD-014 en `8994e2f`; MOD-015 en `6192b69`. MOD-016 está implementada y validada manualmente, pendiente de commit; MOD-017 está implementada y pendiente de validación manual y de commit. El bump a `v6.11.5-7` en `app/build.gradle` también está sin commit.
 
 ## 8. Pruebas y prevención de regresiones
 
@@ -187,6 +191,13 @@ Resultados reales (2026-12-18, tras MOD-016):
 
 - `testDebugUnitTest` + `compileDebugKotlin`: **54 tests, BUILD SUCCESSFUL**.
 - Validación manual del usuario: la búsqueda no acepta caracteres que dejan la consulta sin coincidencias y el dispositivo vibra como feedback.
+
+Resultados reales (2026-12-18, tras MOD-017):
+
+- `./gradlew testDebugUnitTest assembleDebug lintDebug --console=plain`: `testDebugUnitTest` y `assembleDebug` **BUILD SUCCESSFUL**; **54 tests, 0 fallos, 0 errores**.
+- `compileDebugKotlin`: correcto; los avisos de deprecación son preexistentes.
+- `lintDebug`: **22 errores y 107 avisos preexistentes** (`NewApi`, `MissingTranslation`, etc.). La tarea termina en fallo por esos errores conocidos, sin hallazgos nuevos en `Extensions.kt`, `HomeFragment.kt` ni `AppDrawerFragment.kt`.
+- No hay unit tests de la vibración (requeriría Robolectric o instrumentación); queda pendiente la validación manual: swipe up desde Home vibra una vez y no vibran los taps en huecos de home, reloj/calendario/tiempo de pantalla, la apertura de carpetas ni la navegación desde Ajustes.
 
 Pruebas manuales realizadas durante el desarrollo:
 
@@ -250,11 +261,13 @@ Cualquier agente que trabaje en este repositorio debe:
 | 2026-11-22 | Bump de versión a `v6.11.5-5` | Infraestructura | `ecf3a14` |
 | 2026-12-01 | Escalado del indicador de carpeta con el tamaño de texto | Carpetas | `6192b69` |
 | 2026-12-18 | Rechazar entrada de búsqueda sin coincidencias en el App Drawer | Búsqueda/App Drawer | pendiente (sin commit) |
+| 2026-12-18 | Vibración háptica al abrir el App Drawer con swipe up | App Drawer / haptics | pendiente (sin commit) |
 
 ## 11. Problemas conocidos y deuda técnica
 
 - Lint mantiene 22 errores y 107 avisos preexistentes ajenos a las carpetas y al backup.
 - La búsqueda rechaza la entrada cuando no hay coincidencias (MOD-016); esto evita consultas sin resultados pero también impide teclear prefijos transitorios sin match. Las búsquedas `!` no se bloquean.
+- La vibración de MOD-017 usa `Vibrator` directo, igual que MOD-016, por lo que no respeta el ajuste de intensidad/haptics del sistema; `performHapticFeedback` sí lo haría, pero sería inconsistente con la vibración de búsqueda. Es fija (40 ms) y no tiene preferencia propia, por decisión de producto.
 - `allowDuplicateItems`, `showFoldersFirst` y `showKeyboardInFolders` no tienen interfaz de usuario, por especificación.
 - `showFoldersFirst` usa `false` por defecto en el fork; la especificación proponía `true`.
 - La búsqueda recursiva no muestra la ruta de la carpeta de origen de cada resultado; los resultados de subcarpetas aparecen como filas planas.
