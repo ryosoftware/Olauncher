@@ -45,7 +45,7 @@ Datos comprobados en Git y en la configuración real del proyecto a 2026-12-08.
 | SDK | compileSdk 36, minSdk 24, targetSdk 36 |
 | Versión actual en el árbol de trabajo | versionCode 117, versionName `v6.11.5-6` |
 
-El fork está **25 commits por delante** de `2606973` y no tiene cambios propios sin commit. Ya se ha integrado un merge de upstream (`fbad0fd`). `origin` apunta al repositorio del fork; no hay remoto `upstream` configurado y habrá que añadirlo antes de la próxima sincronización.
+El fork está **25 commits por delante** de `2606973`. Ya se ha integrado un merge de upstream (`fbad0fd`). `origin` apunta al repositorio del fork; no hay remoto `upstream` configurado y habrá que añadirlo antes de la próxima sincronización. Hay cambios propios sin commit (MOD-016).
 
 ## 4. Resumen de funcionalidades propias
 
@@ -75,6 +75,7 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 | MOD-013 | Backup/restore manual de ajustes en JSON | Implementada; validación manual pendiente | `backup/PrefsBackup.kt`, `backup/BackupRestoreController.kt`, `SettingsFragment.kt`, layouts, strings, tests | `107ee5b` |
 | MOD-014 | Evitar que el App Drawer quede vacío al volver del selector de carpetas | Implementada; validación manual pendiente | `AppDrawerAdapter.kt` | `8994e2f` |
 | MOD-015 | Escalar el indicador de carpeta con el tamaño de texto | Implementada; validación manual pendiente | `AppDrawerAdapter.kt`, `app/build.gradle` | `6192b69` |
+| MOD-016 | Rechazar entrada de búsqueda sin coincidencias en el App Drawer | Implementada; validada manualmente por el usuario | `AppDrawerFragment.kt`, `AndroidManifest.xml` | pendiente (sin commit) |
 
 ### Detalles relevantes
 
@@ -93,6 +94,7 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 - **MOD-013:** backup/restore manual de **todas** las preferencias de `app.olauncher` en un JSON legible versionado. `PrefsBackup` conserva el tipo de cada valor (`Boolean`, `Int`, `Long`, `Float`, `String`, `Set<String>`), valida formato/versión y restaura con `clear()` + escritura + `commit()` en una sola operación. `BackupRestoreController` encapsula el selector SAF, la E/S, el diálogo de confirmación y el refresco; `SettingsFragment` solo lo instancia y delega. Tras restaurar se reprograma o cancela el worker de wallpaper y se recrea la actividad. No se hace copia automática previa ni se modifica la versión de la app. Para que el selector SAF no destruya el fragmento que espera el resultado, `MainActivity` expone `setKeepScreenOnStop`; con el flag activo, `onStop` y `onUserLeaveHint` no vuelven a Home. El flag se limpia en `onStart` y al recibir el resultado.
 - **MOD-014:** al volver de `FolderPickerFragment`, la restauración de la vista del `SearchView` dispara un filtro con query vacía antes de que `onStart` popule el adapter. Ese filtro se ejecuta sobre una lista vacía y su resultado podía publicarse después de `setAppList`, dejando el App Drawer en blanco hasta cerrarlo y reabrirlo. `AppDrawerAdapter` mantiene una versión de lista (`AtomicInteger`) y descarta los resultados de filtros lanzados antes de la última actualización; además ignora un resultado vacío con query vacía si la lista actual ya tiene elementos. No cambia el comportamiento de búsqueda normal.
 - **MOD-015:** el chevron de carpeta se dibuja como drawable `ic_chevron_right` con límites proporcionales al `textSize` de la etiqueta (`textSize * 0.7`, máximo 24 dp) y se limpia en las filas que no son carpeta. Evita que el indicador quede desproporcionado cuando el usuario cambia el tamaño de texto. El mismo commit sube la versión a `v6.11.5-6`.
+- **MOD-016:** al escribir en la búsqueda del App Drawer, si el nuevo texto no produce coincidencias se rechaza el carácter añadido, se restaura la última consulta aceptada y se emite una vibración corta. La comprobación es síncrona y local a `AppDrawerFragment`, reutilizando `appLabelMatches` sobre `adapter.searchCorpus ?: adapter.appsList` (misma fuente que el filtro, con corpus recursivo de MOD-011). No se bloquean borrados, composición IME/CJK ni consultas que empiezan por `!`. Se añade `android.permission.VIBRATE`. El cambio es deliberadamente pequeño para minimizar conflictos con upstream.
 
 ## 6. Arquitectura y decisiones de implementación
 
@@ -122,8 +124,9 @@ Comprobado con `git diff 2606973..HEAD` y el árbol de trabajo.
 | `ui/SettingsFragment.kt` | Carpetas y backup/restore | Navegación, selector, teclado, refresco y enlace del backup | Alto |
 | `MainActivity.kt` | Backup/restore | Evitar volver a Home mientras el selector SAF está abierto | Medio |
 | `ui/AppDrawerAdapter.kt` | Carpetas | Indicador, acciones, etiquetas, enlace de filas, corpus de búsqueda, filtro versionado (MOD-014) y escalado del chevron (MOD-015) | Alto |
-| `ui/AppDrawerFragment.kt` | Carpetas | Navegación, selector, teclado y refresco | Alto |
+| `ui/AppDrawerFragment.kt` | Carpetas / búsqueda | Navegación, selector, teclado, refresco y rechazo de búsqueda sin coincidencias | Alto |
 | `ui/HomeFragment.kt` | Carpetas | Carpetas en escritorio y swipe | Medio |
+| `app/src/main/AndroidManifest.xml` | Búsqueda/App Drawer | Permiso `VIBRATE` para feedback al rechazar búsqueda sin coincidencias | Bajo |
 | `res/layout/adapter_app_drawer.xml` | Carpetas | Celda «Carpeta» | Medio |
 | `res/layout/fragment_app_drawer.xml` y `layout-land/...` | Carpetas | Título de carpeta, `searchRow` y wrapper del RecyclerView (MOD-012) | Medio |
 | `res/layout/fragment_settings.xml` y `layout-land/...` | Backup/restore | Un `<include>` del bloque de backup | Medio |
@@ -135,7 +138,7 @@ Comprobado con `git diff 2606973..HEAD` y el árbol de trabajo.
 | `res/layout/adapter_folder_picker_row.xml`, `dialog_folder_name.xml` | Carpetas | Selector y alta | Bajo |
 | `gradle/libs.versions.toml`, `app/build.gradle` | Backup/restore | `org.json` solo para pruebas JVM | Bajo |
 
-MOD-010 (preferencia de teclado en carpetas) y MOD-011 (búsqueda recursiva) están confirmadas en `3836b32`; MOD-012 está confirmada en `5719143`. MOD-009 ya está confirmada en `c1ea348`. MOD-013 está en `107ee5b`; MOD-014 en `8994e2f`; MOD-015 en `6192b69`. No hay cambios propios sin commit.
+MOD-010 (preferencia de teclado en carpetas) y MOD-011 (búsqueda recursiva) están confirmadas en `3836b32`; MOD-012 está confirmada en `5719143`. MOD-009 ya está confirmada en `c1ea348`. MOD-013 está en `107ee5b`; MOD-014 en `8994e2f`; MOD-015 en `6192b69`. MOD-016 está implementada y validada manualmente, pendiente de commit.
 
 ## 8. Pruebas y prevención de regresiones
 
@@ -179,6 +182,11 @@ Resultados reales (2026-11-22, tras MOD-014):
 Resultados reales (2026-12-01, tras MOD-015):
 
 - No se registraron ejecuciones nuevas de pruebas para este commit; el cambio solo ajusta el tamaño y la limpieza del drawable del chevron.
+
+Resultados reales (2026-12-18, tras MOD-016):
+
+- `testDebugUnitTest` + `compileDebugKotlin`: **54 tests, BUILD SUCCESSFUL**.
+- Validación manual del usuario: la búsqueda no acepta caracteres que dejan la consulta sin coincidencias y el dispositivo vibra como feedback.
 
 Pruebas manuales realizadas durante el desarrollo:
 
@@ -241,10 +249,12 @@ Cualquier agente que trabaje en este repositorio debe:
 | 2026-11-22 | Evitar App Drawer vacío al volver del selector de carpetas | Carpetas | `8994e2f` |
 | 2026-11-22 | Bump de versión a `v6.11.5-5` | Infraestructura | `ecf3a14` |
 | 2026-12-01 | Escalado del indicador de carpeta con el tamaño de texto | Carpetas | `6192b69` |
+| 2026-12-18 | Rechazar entrada de búsqueda sin coincidencias en el App Drawer | Búsqueda/App Drawer | pendiente (sin commit) |
 
 ## 11. Problemas conocidos y deuda técnica
 
 - Lint mantiene 22 errores y 107 avisos preexistentes ajenos a las carpetas y al backup.
+- La búsqueda rechaza la entrada cuando no hay coincidencias (MOD-016); esto evita consultas sin resultados pero también impide teclear prefijos transitorios sin match. Las búsquedas `!` no se bloquean.
 - `allowDuplicateItems`, `showFoldersFirst` y `showKeyboardInFolders` no tienen interfaz de usuario, por especificación.
 - `showFoldersFirst` usa `false` por defecto en el fork; la especificación proponía `true`.
 - La búsqueda recursiva no muestra la ruta de la carpeta de origen de cada resultado; los resultados de subcarpetas aparecen como filas planas.

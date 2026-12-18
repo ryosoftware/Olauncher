@@ -4,6 +4,9 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.text.Spannable
 import android.view.LayoutInflater
 import android.view.View
@@ -34,6 +37,7 @@ import app.olauncher.folders.FOLDER_PICKER_RESULT
 import app.olauncher.folders.FolderDrawerController
 import app.olauncher.folders.isFolderMarker
 import app.olauncher.folders.itemIdOf
+import app.olauncher.helper.appLabelMatches
 import app.olauncher.helper.deletePinnedShortcut
 import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isEinkDisplay
@@ -60,6 +64,7 @@ class AppDrawerFragment : BaseFragment() {
 
     private var flag = Constants.FLAG_LAUNCH_APP
     private var canRename = false
+    private var lastAcceptedQuery = ""
     private var currentAppList: List<AppModel>? = null
     private var currentPrivateSpaceApps: List<AppModel>? = null
     private var currentPrivateSpaceLocked: Boolean = true
@@ -135,10 +140,27 @@ class AppDrawerFragment : BaseFragment() {
             override fun onQueryTextChange(newText: String): Boolean {
                 try {
                     if (suppressQueryFilter) {
+                        lastAcceptedQuery = newText
                         binding.appRename.visibility =
                             if (canRename && newText.isNotBlank()) View.VISIBLE else View.GONE
                         return true
                     }
+                    val isDeletion = newText.length < lastAcceptedQuery.length || newText == lastAcceptedQuery
+                    if (!isDeletion && !isSearchComposing() && !newText.startsWith("!")) {
+                        // La búsqueda en la raíz puede incluir apps ocultas dentro de carpetas
+                        if (newText.isNotBlank() && flag == Constants.FLAG_LAUNCH_APP)
+                            ensureHiddenAppsLoaded()
+                        if (!hasSearchMatch(newText)) {
+                            vibrateNoMatch()
+                            suppressQueryFilter = true
+                            binding.search.setQuery(lastAcceptedQuery, false)
+                            suppressQueryFilter = false
+                            binding.appRename.visibility =
+                                if (canRename && lastAcceptedQuery.isNotBlank()) View.VISIBLE else View.GONE
+                            return true
+                        }
+                    }
+                    lastAcceptedQuery = newText
                     adapter.allowAutoLaunch = !isSearchComposing()
                     // La búsqueda en la raíz puede incluir apps ocultas dentro de carpetas
                     if (newText.isNotBlank() && flag == Constants.FLAG_LAUNCH_APP)
@@ -428,6 +450,7 @@ class AppDrawerFragment : BaseFragment() {
             binding.search.setQuery("", false)
             suppressQueryFilter = false
         }
+        lastAcceptedQuery = ""
         updateSearchHint()
         folderBackCallback?.isEnabled = folderController.canHandleBack()
         updateCombinedAppList(resetScroll)
@@ -475,6 +498,38 @@ class AppDrawerFragment : BaseFragment() {
             R.id.action_appListFragment_to_folderPickerFragment,
             args,
         )
+    }
+
+    private fun hasSearchMatch(query: String): Boolean {
+        if (query.isBlank()) return true
+        val source = adapter.searchCorpus ?: adapter.appsList
+        if (source.isEmpty()) return true
+        return source.any { app ->
+            app !is AppModel.PrivateSpaceHeader
+                    && app.appPackage.isNotEmpty()
+                    && appLabelMatches(app.appLabel, query)
+        }
+    }
+
+    private fun vibrateNoMatch() {
+        try {
+            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val manager =
+                    requireContext().getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                manager?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                requireContext().getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            } ?: return
+            if (!vibrator.hasVibrator()) return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(40)
+            }
+        } catch (_: Exception) {
+        }
     }
 
     private fun updateSearchHint() {
