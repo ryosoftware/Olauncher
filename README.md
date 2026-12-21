@@ -1,11 +1,18 @@
-## ALL CREDIT GOES TO TANUJNOTES, THE DEVELOPER OF THE ORIGINAL AND VALUABLE OLAUNCHER.
+# Olauncher (fork)
 
-THE DIFFERENCES BETWEEN THIS FORK AND THE ORIGINAL ARE EXPLAINED AT RELEASES CHANGELOG.
+ALL CREDITS GOES TO [TANUJNOTES](https://github.com/tanujnotes), THE DEVELOPER OF THE ORIGINAL AND VALUABLE OLAUNCHER.
 
+## Differences from upstream Olauncher
 
+- **Folder support (app drawer):** create, rename, delete, and open folders, including nested folders (no artificial depth limit). Apps, pinned shortcuts, and folders can be added from a full-screen folder picker that shows full folder paths, prevents cycles, reuses same-level duplicate names, and can move a nested folder back to root.
+- **Folders on Home and swipe gestures:** folders can be assigned to Home screen slots and swipe-left/right actions.
+- **Improved drawer search:** search is available inside folders and works recursively across subfolders (including folder names). Search input that produces no matches is rejected with subtle haptic feedback (`!` searches are not blocked).
+- **Manual settings backup/restore:** export and restore launcher settings as a local JSON file (including folder structure/references, hidden apps, renames, Home/swipe assignments, and appearance/wallpaper settings).
+- **Subtle haptic feedback:** light vibration when opening the app drawer, when tapping drawer/home/folder-picker items, and when enabled swipe actions or double-tap-to-lock are triggered.
 
+## Notes
 
+- New folder/backup strings are translated to English and Spanish; other locales fall back to English.
+- Pinned shortcuts created by another launcher cannot be imported automatically by Android; they must be pinned again with Olauncher set as the default launcher.
 
 ![Olauncher](https://repository-images.githubusercontent.com/278638069/db0acb80-661b-11eb-803e-926cae5dccb4)
-
-
