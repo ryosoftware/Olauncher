@@ -26,6 +26,7 @@ import app.olauncher.helper.appLabelMatches
 import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isSystemApp
 import app.olauncher.helper.showKeyboard
+import app.olauncher.helper.vibrateTap
 import java.util.concurrent.atomic.AtomicInteger
 
 class AppDrawerAdapter(
@@ -287,7 +288,10 @@ class AppDrawerAdapter(
             }
             otherProfileIndicator.isVisible = appModel.user != myUserHandle
 
-            appTitle.setOnClickListener { clickListener(appModel) }
+            appTitle.setOnClickListener {
+                root.context.vibrateTap(15L)
+                clickListener(appModel)
+            }
 
             appTitle.setOnLongClickListener {
                 // En modo selección las carpetas solo sirven como destino, sin menú propio

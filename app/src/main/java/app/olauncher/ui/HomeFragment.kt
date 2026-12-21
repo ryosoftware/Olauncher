@@ -97,10 +97,21 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             R.id.lock -> {}
             // Home button for recents feature disabled
             // R.id.recents -> {}
-            R.id.clock -> openClockApp()
-            R.id.date -> openCalendarApp()
+            R.id.clock -> {
+                requireContext().vibrateTap(15L)
+                openClockApp()
+            }
+
+            R.id.date -> {
+                requireContext().vibrateTap(15L)
+                openCalendarApp()
+            }
+
             R.id.setDefaultLauncher -> viewModel.resetLauncherLiveData.call()
-            R.id.tvScreenTime -> openScreenTimeDigitalWellbeing()
+            R.id.tvScreenTime -> {
+                requireContext().vibrateTap(15L)
+                openScreenTimeDigitalWellbeing()
+            }
 
             else -> {
                 try { // Launch app
@@ -536,6 +547,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun homeAppClicked(location: Int) {
+        requireContext().vibrateTap(15L)
         launchAppOrShortcut(
             appName = prefs.getAppName(location),
             packageName = prefs.getAppPackage(location),
@@ -548,6 +560,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun openSwipeRightApp() {
         if (!prefs.swipeRightEnabled) return
+        requireContext().vibrateTap(15L)
         launchAppOrShortcut(
             appName = prefs.appNameSwipeRight,
             packageName = prefs.appPackageSwipeRight,
@@ -561,6 +574,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
     private fun openSwipeLeftApp() {
         if (!prefs.swipeLeftEnabled) return
+        requireContext().vibrateTap(15L)
         launchAppOrShortcut(
             appName = prefs.appNameSwipeLeft,
             packageName = prefs.appPackageSwipeLeft,
@@ -713,6 +727,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             override fun onDoubleClick() {
                 super.onDoubleClick()
                 if (!prefs.lockModeOn) return
+                requireContext().vibrateTap(15L)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
                     binding.lock.performClick()
                 else

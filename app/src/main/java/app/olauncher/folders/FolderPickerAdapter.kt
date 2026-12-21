@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.R
+import app.olauncher.helper.vibrateTap
 
 /** Lista de carpetas del selector; «New folder» siempre es el último elemento. */
 class FolderPickerAdapter(
@@ -61,17 +62,26 @@ class FolderPickerAdapter(
             when (row) {
                 is Row.Folder -> {
                     label.text = row.destination.path
-                    label.setOnClickListener { onFolderClick(row.destination) }
+                    label.setOnClickListener {
+                        label.context.vibrateTap(15L)
+                        onFolderClick(row.destination)
+                    }
                 }
 
                 is Row.MoveToRoot -> {
                     label.setText(R.string.move_to_root)
-                    label.setOnClickListener { onMoveToRootClick() }
+                    label.setOnClickListener {
+                        label.context.vibrateTap(15L)
+                        onMoveToRootClick()
+                    }
                 }
 
                 is Row.NewFolder -> {
                     label.setText(R.string.new_folder)
-                    label.setOnClickListener { onNewFolderClick() }
+                    label.setOnClickListener {
+                        label.context.vibrateTap(15L)
+                        onNewFolderClick()
+                    }
                 }
             }
         }

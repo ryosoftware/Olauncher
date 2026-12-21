@@ -43,9 +43,9 @@ Datos comprobados en Git y en la configuración real del proyecto a 2026-12-08.
 | Lenguaje principal | Kotlin |
 | Sistema de construcción | Gradle 8.9.1, Android Gradle Plugin 8.9.1 |
 | SDK | compileSdk 36, minSdk 24, targetSdk 36 |
-| Versión actual en el árbol de trabajo | versionCode 117, versionName `v6.11.5-7` (bump sin commit) |
+| Versión actual en el árbol de trabajo | versionCode 117, versionName `v6.11.5-8` |
 
-El fork está **25 commits por delante** de `2606973`. Ya se ha integrado un merge de upstream (`fbad0fd`). `origin` apunta al repositorio del fork; no hay remoto `upstream` configurado y habrá que añadirlo antes de la próxima sincronización. Hay cambios propios sin commit (MOD-016, MOD-017 y el bump de versión a `v6.11.5-7`).
+El fork está por delante de `2606973` (última referencia documentada: 29 commits hasta `c828508`). Ya se ha integrado un merge de upstream (`fbad0fd`). `origin` apunta al repositorio del fork; no hay remoto `upstream` configurado y habrá que añadirlo antes de la próxima sincronización. Hay cambios propios sin commit (MOD-018).
 
 ## 4. Resumen de funcionalidades propias
 
@@ -76,8 +76,9 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 | MOD-013 | Backup/restore manual de ajustes en JSON | Implementada; validación manual pendiente | `backup/PrefsBackup.kt`, `backup/BackupRestoreController.kt`, `SettingsFragment.kt`, layouts, strings, tests | `107ee5b` |
 | MOD-014 | Evitar que el App Drawer quede vacío al volver del selector de carpetas | Implementada; validación manual pendiente | `AppDrawerAdapter.kt` | `8994e2f` |
 | MOD-015 | Escalar el indicador de carpeta con el tamaño de texto | Implementada; validación manual pendiente | `AppDrawerAdapter.kt`, `app/build.gradle` | `6192b69` |
-| MOD-016 | Rechazar entrada de búsqueda sin coincidencias en el App Drawer | Implementada; validada manualmente por el usuario | `AppDrawerFragment.kt`, `AndroidManifest.xml` | pendiente (sin commit) |
-| MOD-017 | Vibración háptica al abrir el App Drawer con swipe up | Implementada; validación manual pendiente | `helper/Extensions.kt`, `ui/HomeFragment.kt`, `ui/AppDrawerFragment.kt` | pendiente (sin commit) |
+| MOD-016 | Rechazar entrada de búsqueda sin coincidencias en el App Drawer | Implementada; validada manualmente por el usuario | `AppDrawerFragment.kt`, `AndroidManifest.xml` | `d8061a3` |
+| MOD-017 | Vibración háptica al abrir el App Drawer con swipe up | Implementada; validación manual pendiente | `helper/Extensions.kt`, `ui/HomeFragment.kt`, `ui/AppDrawerFragment.kt` | `c828508` |
+| MOD-018 | Vibración háptica sutil al tocar elementos de lista/escritorio | Implementada; validación manual pendiente | `ui/AppDrawerAdapter.kt`, `ui/HomeFragment.kt`, `folders/FolderPickerAdapter.kt` | pendiente (sin commit) |
 
 ### Detalles relevantes
 
@@ -98,6 +99,7 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 - **MOD-015:** el chevron de carpeta se dibuja como drawable `ic_chevron_right` con límites proporcionales al `textSize` de la etiqueta (`textSize * 0.7`, máximo 24 dp) y se limpia en las filas que no son carpeta. Evita que el indicador quede desproporcionado cuando el usuario cambia el tamaño de texto. El mismo commit sube la versión a `v6.11.5-6`.
 - **MOD-016:** al escribir en la búsqueda del App Drawer, si el nuevo texto no produce coincidencias se rechaza el carácter añadido, se restaura la última consulta aceptada y se emite una vibración corta. La comprobación es síncrona y local a `AppDrawerFragment`, reutilizando `appLabelMatches` sobre `adapter.searchCorpus ?: adapter.appsList` (misma fuente que el filtro, con corpus recursivo de MOD-011). No se bloquean borrados, composición IME/CJK ni consultas que empiezan por `!`. Se añade `android.permission.VIBRATE`. El cambio es deliberadamente pequeño para minimizar conflictos con upstream.
 - **MOD-017:** nueva extensión `Context.vibrateTap(durationMs = 40L)` en `helper/Extensions.kt` que contiene la lógica antes privada en `AppDrawerFragment.vibrateNoMatch()` (misma compatibilidad: `VibratorManager` desde API 31, `VibrationEffect` desde API 26, fallback anterior, sin vibrar si `hasVibrator()` es falso y excepciones silenciadas). `vibrateNoMatch()` delega en ella sin cambiar el comportamiento de la búsqueda. `HomeFragment.showAppList()` invoca `vibrateTap()` al inicio solo cuando `flag == FLAG_LAUNCH_APP`, por lo que vibra el swipe up hacia el App Drawer y no vibran los pickers de selección de app, la navegación desde Ajustes ni la apertura de carpetas. No añade preferencia ni interfaz; reutiliza el permiso `VIBRATE` de MOD-016.
+- **MOD-018:** feedback háptico sutil (15 ms, más corto que los 40 ms de MOD-016/MOD-017) al tocar elementos lanzables o ejecutar gestos de acción. En el App Drawer (`AppDrawerAdapter`) vibra solo en el tap real de una fila (`appTitle.setOnClickListener`), no en el auto-launch por búsqueda (que invoca `appClickListener` directo). En la pantalla de inicio (`HomeFragment`) vibra al tocar un slot de app (`homeAppClicked`) y al tocar reloj, fecha o tiempo de pantalla; también vibra al deslizar izquierda/derecha solo cuando el gesto está habilitado (incluidos fallbacks de cámara/teléfono) y al doble toque solo cuando `lockModeOn` está activado, justo antes de bloquear. No vibra en gestos deshabilitados, long-press ni en `Set default launcher`. En el selector de carpetas (`FolderPickerAdapter`) vibra al tocar una carpeta, «Mover a la raíz» o «Nueva carpeta». Reutiliza `vibrateTap()` y el permiso `VIBRATE`; no añade preferencia ni interfaz.
 
 ## 6. Arquitectura y decisiones de implementación
 
@@ -127,9 +129,10 @@ Comprobado con `git diff 2606973..HEAD` y el árbol de trabajo.
 | `app/src/main/java/app/olauncher/helper/Extensions.kt` | Vibración | Helper compartido por la búsqueda sin coincidencias y la apertura del drawer (MOD-017) | Bajo |
 | `ui/SettingsFragment.kt` | Carpetas y backup/restore | Navegación, selector, teclado, refresco y enlace del backup | Alto |
 | `MainActivity.kt` | Backup/restore | Evitar volver a Home mientras el selector SAF está abierto | Medio |
-| `ui/AppDrawerAdapter.kt` | Carpetas | Indicador, acciones, etiquetas, enlace de filas, corpus de búsqueda, filtro versionado (MOD-014) y escalado del chevron (MOD-015) | Alto |
+| `ui/AppDrawerAdapter.kt` | Carpetas / haptics | Indicador, acciones, etiquetas, enlace de filas, corpus de búsqueda, filtro versionado (MOD-014), escalado del chevron (MOD-015) y vibración sutil al tocar fila (MOD-018) | Alto |
 | `ui/AppDrawerFragment.kt` | Carpetas / búsqueda | Navegación, selector, teclado, refresco, rechazo de búsqueda sin coincidencias y delegación de la vibración (MOD-017) | Alto |
-| `ui/HomeFragment.kt` | Carpetas / vibración | Carpetas en escritorio y swipe; vibración al abrir el drawer (MOD-017) | Medio |
+| `ui/HomeFragment.kt` | Carpetas / vibración | Carpetas en escritorio y swipe; vibración al abrir el drawer (MOD-017) y vibración sutil al tocar elementos del escritorio (MOD-018) | Medio |
+| `folders/FolderPickerAdapter.kt` | Carpetas / haptics | Selector de carpetas; vibración sutil al tocar destino/acciones (MOD-018) | Bajo |
 | `app/src/main/AndroidManifest.xml` | Búsqueda/App Drawer | Permiso `VIBRATE` para feedback al rechazar búsqueda sin coincidencias y a la apertura del drawer (MOD-017) | Bajo |
 | `res/layout/adapter_app_drawer.xml` | Carpetas | Celda «Carpeta» | Medio |
 | `res/layout/fragment_app_drawer.xml` y `layout-land/...` | Carpetas | Título de carpeta, `searchRow` y wrapper del RecyclerView (MOD-012) | Medio |
@@ -142,7 +145,7 @@ Comprobado con `git diff 2606973..HEAD` y el árbol de trabajo.
 | `res/layout/adapter_folder_picker_row.xml`, `dialog_folder_name.xml` | Carpetas | Selector y alta | Bajo |
 | `gradle/libs.versions.toml`, `app/build.gradle` | Backup/restore | `org.json` solo para pruebas JVM | Bajo |
 
-MOD-010 (preferencia de teclado en carpetas) y MOD-011 (búsqueda recursiva) están confirmadas en `3836b32`; MOD-012 está confirmada en `5719143`. MOD-009 ya está confirmada en `c1ea348`. MOD-013 está en `107ee5b`; MOD-014 en `8994e2f`; MOD-015 en `6192b69`. MOD-016 está implementada y validada manualmente, pendiente de commit; MOD-017 está implementada y pendiente de validación manual y de commit. El bump a `v6.11.5-7` en `app/build.gradle` también está sin commit.
+MOD-010 (preferencia de teclado en carpetas) y MOD-011 (búsqueda recursiva) están confirmadas en `3836b32`; MOD-012 está confirmada en `5719143`. MOD-009 ya está confirmada en `c1ea348`. MOD-013 está en `107ee5b`; MOD-014 en `8994e2f`; MOD-015 en `6192b69`. MOD-016 está confirmada en `d8061a3`; MOD-017 está confirmada en `c828508`. MOD-018 está implementada y pendiente de validación manual y de commit.
 
 ## 8. Pruebas y prevención de regresiones
 
@@ -198,6 +201,13 @@ Resultados reales (2026-12-18, tras MOD-017):
 - `compileDebugKotlin`: correcto; los avisos de deprecación son preexistentes.
 - `lintDebug`: **22 errores y 107 avisos preexistentes** (`NewApi`, `MissingTranslation`, etc.). La tarea termina en fallo por esos errores conocidos, sin hallazgos nuevos en `Extensions.kt`, `HomeFragment.kt` ni `AppDrawerFragment.kt`.
 - No hay unit tests de la vibración (requeriría Robolectric o instrumentación); queda pendiente la validación manual: swipe up desde Home vibra una vez y no vibran los taps en huecos de home, reloj/calendario/tiempo de pantalla, la apertura de carpetas ni la navegación desde Ajustes.
+
+Resultados reales (2026-12-21, tras MOD-018):
+
+- `./gradlew testDebugUnitTest assembleDebug --console=plain`: **BUILD SUCCESSFUL** (`testDebugUnitTest` + `assembleDebug`).
+- `compileDebugKotlin`: correcto; los avisos de deprecación son preexistentes.
+- `lintDebug`: no ejecutado en esta pasada.
+- Pendiente de validación manual: tap en fila del App Drawer vibra sutilmente; tap en app/clock/date/screen-time del escritorio vibra sutilmente; tap en filas del selector de carpetas vibra sutilmente; swipe izquierda/derecha vibra solo si el gesto está habilitado; doble toque vibra solo si `lockModeOn` está activado; no vibra en auto-launch por búsqueda ni en long-press/gestos deshabilitados; no hay doble vibración perceptible al abrir el drawer por swipe up.
 
 Pruebas manuales realizadas durante el desarrollo:
 
@@ -260,8 +270,9 @@ Cualquier agente que trabaje en este repositorio debe:
 | 2026-11-22 | Evitar App Drawer vacío al volver del selector de carpetas | Carpetas | `8994e2f` |
 | 2026-11-22 | Bump de versión a `v6.11.5-5` | Infraestructura | `ecf3a14` |
 | 2026-12-01 | Escalado del indicador de carpeta con el tamaño de texto | Carpetas | `6192b69` |
-| 2026-12-18 | Rechazar entrada de búsqueda sin coincidencias en el App Drawer | Búsqueda/App Drawer | pendiente (sin commit) |
-| 2026-12-18 | Vibración háptica al abrir el App Drawer con swipe up | App Drawer / haptics | pendiente (sin commit) |
+| 2026-12-18 | Rechazar entrada de búsqueda sin coincidencias en el App Drawer | Búsqueda/App Drawer | `d8061a3` |
+| 2026-12-18 | Vibración háptica al abrir el App Drawer con swipe up | App Drawer / haptics | `c828508` |
+| 2026-12-21 | Vibración háptica sutil al tocar elementos de lista/escritorio | App Drawer / haptics | pendiente (sin commit) |
 
 ## 11. Problemas conocidos y deuda técnica
 
