@@ -63,7 +63,7 @@ class FolderPickerAdapter(
                 is Row.Folder -> {
                     label.text = row.destination.path
                     label.setOnClickListener {
-                        label.context.vibrateTap(15L)
+                        label.context.vibrateTap()
                         onFolderClick(row.destination)
                     }
                 }
@@ -71,7 +71,7 @@ class FolderPickerAdapter(
                 is Row.MoveToRoot -> {
                     label.setText(R.string.move_to_root)
                     label.setOnClickListener {
-                        label.context.vibrateTap(15L)
+                        label.context.vibrateTap()
                         onMoveToRootClick()
                     }
                 }
@@ -79,7 +79,7 @@ class FolderPickerAdapter(
                 is Row.NewFolder -> {
                     label.setText(R.string.new_folder)
                     label.setOnClickListener {
-                        label.context.vibrateTap(15L)
+                        label.context.vibrateTap()
                         onNewFolderClick()
                     }
                 }

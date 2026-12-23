@@ -110,7 +110,7 @@ fun Context.openSearch(query: String? = null) {
     startActivity(intent)
 }
 
-fun Context.vibrateTap(durationMs: Long = 40L) {
+fun Context.vibrateTap(durationMs: Long = 15L, useTick: Boolean = true) {
     try {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val manager = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
@@ -120,6 +120,15 @@ fun Context.vibrateTap(durationMs: Long = 40L) {
             getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
         } ?: return
         if (!vibrator.hasVibrator()) return
+
+        if (useTick && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
+                return
+            } catch (_: Exception) {
+            }
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             vibrator.vibrate(VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE))
         } else {

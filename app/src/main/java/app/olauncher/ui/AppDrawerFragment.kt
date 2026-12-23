@@ -510,7 +510,7 @@ class AppDrawerFragment : BaseFragment() {
     }
 
     private fun vibrateNoMatch() {
-        requireContext().vibrateTap()
+        requireContext().vibrateTap(durationMs = 40L, useTick = false)
     }
 
     private fun updateSearchHint() {

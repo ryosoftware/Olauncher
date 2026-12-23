@@ -289,7 +289,7 @@ class AppDrawerAdapter(
             otherProfileIndicator.isVisible = appModel.user != myUserHandle
 
             appTitle.setOnClickListener {
-                root.context.vibrateTap(15L)
+                root.context.vibrateTap()
                 clickListener(appModel)
             }
 
