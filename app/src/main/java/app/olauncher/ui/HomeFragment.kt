@@ -726,12 +726,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
             override fun onDoubleClick() {
                 super.onDoubleClick()
-                if (!prefs.lockModeOn) return
-                requireContext().vibrateTap()
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
-                    binding.lock.performClick()
-                else
-                    lockPhone()
+                handleDoubleTapToLock()
             }
 
             override fun onClick() {
@@ -742,7 +737,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun getViewSwipeTouchListener(context: Context, view: View): View.OnTouchListener {
-        return object : ViewSwipeTouchListener(context, view) {
+        return object : ViewSwipeTouchListener(context, view, doubleTapEnabled = { prefs.lockModeOn }) {
             override fun onSwipeLeft() {
                 super.onSwipeLeft()
                 openSwipeLeftApp()
@@ -772,7 +767,21 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
                 super.onClick(view)
                 textOnClick(view)
             }
+
+            override fun onDoubleClick() {
+                super.onDoubleClick()
+                handleDoubleTapToLock()
+            }
         }
+    }
+
+    private fun handleDoubleTapToLock() {
+        if (!prefs.lockModeOn) return
+        requireContext().vibrateTap()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+            binding.lock.performClick()
+        else
+            lockPhone()
     }
 
     override fun onDestroyView() {

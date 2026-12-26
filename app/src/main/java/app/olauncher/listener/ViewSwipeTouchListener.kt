@@ -15,7 +15,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
-internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListener {
+internal open class ViewSwipeTouchListener(
+    c: Context?,
+    v: View,
+    private val doubleTapEnabled: () -> Boolean = { false },
+) : OnTouchListener {
     private var longPressOn = false
     private val gestureDetector: GestureDetector
 
@@ -36,8 +40,15 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
         }
 
         override fun onSingleTapUp(e: MotionEvent): Boolean {
-            onClick(view)
+            if (!doubleTapEnabled())
+                onClick(view)
             return super.onSingleTapUp(e)
+        }
+
+        override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+            if (doubleTapEnabled())
+                onClick(view)
+            return super.onSingleTapConfirmed(e)
         }
 
         override fun onDoubleTap(e: MotionEvent): Boolean {
@@ -87,7 +98,7 @@ internal open class ViewSwipeTouchListener(c: Context?, v: View) : OnTouchListen
     open fun onSwipeUp() {}
     open fun onSwipeDown() {}
     open fun onLongClick(view: View) {}
-    private fun onDoubleClick() {}
+    open fun onDoubleClick() {}
     open fun onClick(view: View) {}
 
     init {
