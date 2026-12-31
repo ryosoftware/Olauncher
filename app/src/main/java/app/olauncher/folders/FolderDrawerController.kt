@@ -78,13 +78,17 @@ class FolderDrawerController(context: Context) {
         openedExternally = false
     }
 
-    /** Reabre la ruta completa hasta [folderId], p. ej. al volver del selector de carpetas. */
+    /**
+     * Reabre la ruta hasta [folderId], p. ej. al volver del selector de carpetas. Si el cajón se abrió
+     * desde Inicio o un gesto, la ruta empieza en la carpeta de origen; si no, en la raíz.
+     */
     fun openPathTo(folderId: String) {
+        val origin = stack.firstOrNull().takeIf { openedExternally }
         reload()
         val chain = store.ancestorIds(folderId)
+        openedExternally = origin in chain
         stack.clear()
-        openedExternally = false
-        chain.forEach { stack.addLast(it) }
+        stack.addAll(if (openedExternally) chain.dropWhile { it != origin } else chain)
     }
 
     /** Nombre de la carpeta abierta, o `null` en la raíz del App Drawer. */

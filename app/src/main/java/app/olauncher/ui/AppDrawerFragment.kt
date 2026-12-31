@@ -560,6 +560,14 @@ class AppDrawerFragment : BaseFragment() {
                 return@setOnClickListener
             }
 
+            // Un hueco con una carpeta muestra el nombre de esta: se renombra la propia carpeta
+            val folderId = if (flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_HOME_APP_8)
+                prefs.getAppPackage(flag) else ""
+            if (isFolderMarker(folderId) && !folderController.renameFolder(folderId, name)) {
+                requireContext().showToast(getString(R.string.folder_name_exists))
+                return@setOnClickListener
+            }
+
             when (flag) {
                 Constants.FLAG_SET_HOME_APP_1 -> prefs.appName1 = name
                 Constants.FLAG_SET_HOME_APP_2 -> prefs.appName2 = name

@@ -86,7 +86,8 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 | MOD-023 | Datos de carpetas ilegibles: no vaciar huecos ni gestos y conservar una copia | Implementada; validación manual pendiente | `folders/FolderRepository.kt`, `ui/HomeFragment.kt`, tests | `3e759fc` |
 | MOD-024 | Búsqueda: recuperar las apps del espacio privado y todas las entradas de un paquete | Implementada; validación manual pendiente | `folders/FolderDrawerController.kt`, tests | `02d83bb` |
 | MOD-025 | Resultados de carpetas: orden alfabético, «Quitar» en subcarpetas y todas las entradas de un paquete al abrir la carpeta | Implementada; validación manual pendiente | `folders/FolderDrawerController.kt`, `ui/AppDrawerAdapter.kt`, tests | `96416e0` |
-| MOD-026 | Reglas de carpetas: no ofrecerlas en reloj, calendario y tiempo de uso, y nombres únicos al moverlas | Implementada; validación manual pendiente | `folders/FolderDrawerController.kt`, `folders/FolderStore.kt`, `folders/FolderPickerFragment.kt`, tests | Pendiente de commit del usuario |
+| MOD-026 | Reglas de carpetas: no ofrecerlas en reloj, calendario y tiempo de uso, y nombres únicos al moverlas | Implementada; validación manual pendiente | `folders/FolderDrawerController.kt`, `folders/FolderStore.kt`, `folders/FolderPickerFragment.kt`, tests | `9d983a2` |
+| MOD-027 | Carpetas en Inicio: Atrás tras el selector y renombrar un hueco | Implementada; validación manual pendiente | `folders/FolderDrawerController.kt`, `ui/AppDrawerFragment.kt`, tests | Pendiente de commit del usuario |
 
 ### Detalles relevantes
 
@@ -122,6 +123,7 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 - **MOD-024:** corrige dos regresiones de MOD-011 frente a upstream. `searchItems` no incluía las apps del espacio privado desbloqueado (solo si estaban en una carpeta) y deduplicaba por `package|user`, así que de un paquete con varias actividades quedaba una. Ahora la raíz añade `extraApps` y solo se descarta el contenido de carpetas que ya está visible. Dentro de una carpeta el espacio privado sigue sin buscarse, salvo lo que contenga la carpeta. No cambia ningún archivo de upstream.
 - **MOD-025:** (1) los resultados de búsqueda que están en carpetas se ordenan con los demás (antes iban al final); el espacio privado sigue al final, como en upstream. (2) «Quitar» o «Borrar» sobre un resultado de una subcarpeta no hacía nada: ahora se quita de la carpeta abierta si está en ella y, si no, de todas las subcarpetas de esta que lo contienen; una carpeta anidada encontrada desde la raíz se quita de su carpeta padre. (3) Al abrir una carpeta se ven todas las entradas de un paquete con varios iconos, que entran y salen juntas. (4) En la raíz, el botón que elimina del todo un pinned-shortcut dice «Borrar» en vez de «Quitar», para no confundirlo con sacarlo de una carpeta; es la única línea que cambia en un archivo de upstream (`AppDrawerAdapter.kt`).
 - **MOD-026:** (1) reloj, calendario y tiempo de uso solo pueden abrir apps, así que sus listas ya no muestran carpetas (`flagsWithoutFolders`). (2) `addToFolder` y `moveFolder` rechazan con `NAME_CONFLICT` mover una carpeta donde ya hay otra con su nombre; el selector muestra el aviso de nombre existente y no cambia nada. Los datos ya guardados con nombres repetidos se conservan. No cambia ningún archivo de upstream.
+- **MOD-027:** (1) `openPathTo` olvidaba que la carpeta se abrió desde Inicio o un gesto, y tras pasar por el selector Atrás llevaba al cajón. Ahora conserva la carpeta de origen y la ruta empieza en ella. (2) Renombrar un hueco de Inicio con una carpeta no tenía efecto, porque el nombre del hueco se sincroniza con el de la carpeta. Ahora se renombra la carpeta en todas partes, con el aviso de nombre existente si procede. En `AppDrawerFragment` solo se añade un bloque antes del `when` de upstream que guarda el nombre.
 
 ## 6. Arquitectura y decisiones de implementación
 
@@ -145,7 +147,7 @@ Comprobado con `git diff 2606973..HEAD` y el árbol de trabajo.
 | Archivo | Funcionalidad | Motivo | Riesgo de conflicto |
 |---|---|---|---|
 | `app/src/main/java/app/olauncher/folders/` (10 archivos) | Carpetas | Lógica nueva aislada | Bajo |
-| `app/src/test/java/app/olauncher/folders/` (8 archivos) | Carpetas | Pruebas del modelo, del repositorio y de la raíz del cajón (MOD-019, MOD-020, MOD-023 a MOD-026); `FakeContext.kt` aporta las preferencias en memoria | Bajo |
+| `app/src/test/java/app/olauncher/folders/` (9 archivos) | Carpetas | Pruebas del modelo, del repositorio y de la raíz del cajón (MOD-019, MOD-020, MOD-023 a MOD-027); `FakeContext.kt` aporta las preferencias en memoria | Bajo |
 | `app/src/test/java/android/os/` (`Process.java`, `UserHandle.java`) | Carpetas | Dobles mínimos para ejecutar en JVM las pruebas de MOD-019 y MOD-020 | Bajo |
 | `app/src/main/java/app/olauncher/backup/` (2 archivos) | Backup/restore | Núcleo JSON y controlador de UI aislados | Bajo |
 | `app/src/test/java/app/olauncher/backup/PrefsBackupTest.kt` | Backup/restore | Pruebas de serialización | Bajo |
@@ -289,6 +291,13 @@ Resultados reales (2026-12-31, tras MOD-026):
 - `lintDebug` y `assembleRelease`: no ejecutados.
 - Pendiente de validación manual: elegir app para reloj, calendario y tiempo de uso, y mover una carpeta donde ya hay otra con su nombre.
 
+Resultados reales (2026-12-31, tras MOD-027):
+
+- `gradle testDebugUnitTest assembleDebug --console=plain` (Gradle 8.11.1, JDK 21, en una copia del árbol de trabajo): **BUILD SUCCESSFUL**.
+- `testDebugUnitTest`: **116 tests, 0 fallos, 0 errores, 0 omitidos** (3 nuevos en `FolderNavigationTest`; 2 fallaban con el código anterior). El botón de renombrar un hueco no tiene prueba automática.
+- `lintDebug` y `assembleRelease`: no ejecutados.
+- Pendiente de validación manual: Atrás tras el selector con una carpeta abierta desde Inicio y desde un gesto, y renombrar un hueco con carpeta (nombre libre y repetido).
+
 Pruebas manuales realizadas durante el desarrollo:
 
 - Crear, abrir, anidar, renombrar y quitar carpetas.
@@ -364,7 +373,8 @@ Cualquier agente que trabaje en este repositorio debe:
 | 2026-12-31 | Datos de carpetas ilegibles: no vaciar huecos ni gestos y conservar una copia (MOD-023) | Carpetas | `3e759fc` |
 | 2026-12-31 | Búsqueda: recuperar las apps del espacio privado y todas las entradas de un paquete (MOD-024) | Búsqueda | `02d83bb` |
 | 2026-12-31 | Orden y retirada de resultados que están en carpetas, y todas las entradas de un paquete al abrir la carpeta (MOD-025) | Búsqueda / Carpetas | `96416e0` |
-| 2026-12-31 | Carpetas fuera de reloj, calendario y tiempo de uso, y nombres únicos al moverlas (MOD-026) | Carpetas | Pendiente de commit del usuario |
+| 2026-12-31 | Carpetas fuera de reloj, calendario y tiempo de uso, y nombres únicos al moverlas (MOD-026) | Carpetas | `9d983a2` |
+| 2026-12-31 | Carpetas en Inicio: Atrás tras el selector y renombrar un hueco (MOD-027) | Carpetas / Inicio | Pendiente de commit del usuario |
 
 ## 11. Problemas conocidos y deuda técnica
 
