@@ -144,6 +144,11 @@ class FolderPickerFragment : BaseFragment() {
 
     private fun handleResult(result: FolderStore.AddResult) {
         when (result) {
+            FolderStore.AddResult.NAME_CONFLICT -> {
+                requireContext().showToast(getString(R.string.folder_name_exists))
+                loadDestinations()
+            }
+
             FolderStore.AddResult.WOULD_CREATE_CYCLE,
             FolderStore.AddResult.FOLDER_NOT_FOUND -> {
                 requireContext().showToast(getString(R.string.folder_move_failed))

@@ -43,7 +43,7 @@ class FolderStore(snapshot: Snapshot = Snapshot()) {
         val externalRefs: List<ExternalRef> = emptyList(),
     )
 
-    enum class AddResult { ADDED, ALREADY_PRESENT, FOLDER_NOT_FOUND, WOULD_CREATE_CYCLE }
+    enum class AddResult { ADDED, ALREADY_PRESENT, FOLDER_NOT_FOUND, WOULD_CREATE_CYCLE, NAME_CONFLICT }
 
     enum class MoveResult {
         MOVED, ALREADY_IN_PLACE, FOLDER_NOT_FOUND, PARENT_NOT_FOUND, WOULD_CREATE_CYCLE,
@@ -216,6 +216,7 @@ class FolderStore(snapshot: Snapshot = Snapshot()) {
 
         if (itemId in folders) {
             if (!canMove(itemId, folderId)) return AddResult.WOULD_CREATE_CYCLE
+            if (findFolderByName(folderId, folders[itemId]!!.name) != null) return AddResult.NAME_CONFLICT
             detachFromCurrentLocation(folders[itemId]!!)
             folders[itemId]!!.parentId = folderId
             folder.children.add(itemId)
@@ -264,6 +265,7 @@ class FolderStore(snapshot: Snapshot = Snapshot()) {
         val parent = folders[newParentId] ?: return MoveResult.PARENT_NOT_FOUND
         if (folder.parentId == newParentId) return MoveResult.ALREADY_IN_PLACE
         if (!canMove(folderId, newParentId)) return MoveResult.WOULD_CREATE_CYCLE
+        if (findFolderByName(newParentId, folder.name) != null) return MoveResult.NAME_CONFLICT
 
         detachFromCurrentLocation(folder)
         folder.parentId = newParentId

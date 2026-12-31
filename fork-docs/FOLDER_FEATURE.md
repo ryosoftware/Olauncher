@@ -184,6 +184,9 @@ Si el nombre introducido para crear una carpeta ya existe en el nivel donde se v
 - Se utilizará la carpeta existente como destino.
 - Se añadirá o moverá el elemento seleccionado a esa carpeta, aplicando las reglas correspondientes a su tipo.
 
+Mover una carpeta dentro de otra que ya contiene una con el mismo nombre se rechaza con un aviso y no
+cambia nada.
+
 ### 6.2. Cancelación y errores
 
 Cancelar la creación no debe modificar ningún dato.
@@ -591,6 +594,8 @@ La funcionalidad se considerará implementada cuando se cumplan los siguientes c
 - Una carpeta creada desde este flujo se crea en la raíz.
 - El selector ofrece «Mover a la raíz» para carpetas anidadas y la mueve a la raíz del App Drawer.
 - Los nombres duplicados dentro de un mismo nivel reutilizan la carpeta existente.
+- Mover una carpeta donde ya hay otra con su nombre se rechaza.
+- Al elegir la app de reloj, calendario o tiempo de uso no se ofrecen carpetas.
 - Añadir aplicaciones o pinned-shortcuts a una carpeta no los retira de otras carpetas, salvo de la
   actual si se desmarca «Conservar también en esta carpeta».
 - La casilla solo aparece para apps y pinned-shortcuts hijos directos de la carpeta abierta y está
@@ -786,11 +791,11 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
 
 ## Pruebas
 
-- 109 pruebas unitarias (0 fallos, 0 errores; 2026-12-31), incluidas las de recorrido de subárboles para la
+- 113 pruebas unitarias (0 fallos, 0 errores; 2026-12-31), incluidas las de recorrido de subárboles para la
   búsqueda, serialización del backup y las incorporadas desde upstream (`CalculatorTest`,
   `DrawerSearchTest`, `AppSearchMatcherTest`, `LauncherThemeTest`).
-- `assembleDebug` correcto tras MOD-019 a MOD-025 (2026-12-31).
-- MOD-019, MOD-020 y MOD-021 validadas por el usuario en dispositivo (2026-12-31). Pendiente la de MOD-022 a MOD-025.
+- `assembleDebug` correcto tras MOD-019 a MOD-026 (2026-12-31).
+- MOD-019, MOD-020 y MOD-021 validadas por el usuario en dispositivo (2026-12-31). Pendiente la de MOD-022 a MOD-026.
 - Pruebas manuales de creación, selección, anidamiento, renombrado, retirada, escritorio, swipe,
   persistencia y navegación.
 - Pendiente una pasada completa de aceptación tras la sincronización con `abef86a` (búsqueda

@@ -21,6 +21,14 @@ class FolderDrawerController(context: Context) {
     private val stack = ArrayDeque<String>()
     private var openedExternally = false
 
+    /** Pantallas que solo admiten apps: reloj, calendario y tiempo de uso no pueden abrir carpetas. */
+    private val flagsWithoutFolders = setOf(
+        Constants.FLAG_HIDDEN_APPS,
+        Constants.FLAG_SET_CLOCK_APP,
+        Constants.FLAG_SET_CALENDAR_APP,
+        Constants.FLAG_SET_SCREEN_TIME_APP,
+    )
+
     val isInsideFolder: Boolean
         get() = stack.isNotEmpty()
 
@@ -181,7 +189,7 @@ class FolderDrawerController(context: Context) {
     ).toMutableList()
 
     private fun rootItems(apps: List<AppModel>, flag: Int): MutableList<AppModel> {
-        if (flag == Constants.FLAG_HIDDEN_APPS) return apps.toMutableList()
+        if (flag in flagsWithoutFolders) return apps.toMutableList()
 
         val visible = apps.toMutableList()
         // Con allowDuplicateItems=false, la raíz oculta lo que ya está en una carpeta alcanzable
