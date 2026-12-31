@@ -14,6 +14,7 @@ import android.os.Bundle
 import android.os.Process
 import android.os.UserManager
 import android.view.Gravity
+import app.olauncher.folders.isFolderMarker
 import app.olauncher.helper.isPrivateSpaceProfile
 import org.json.JSONArray
 import org.json.JSONObject
@@ -80,7 +81,7 @@ class SetupProvider : ContentProvider() {
 
         fun target(pkg: String, activity: String?, user: String): JSONObject? {
             val profile = user.ifBlank { current }
-            if (pkg.isBlank() || profile !in users) return null
+            if (pkg.isBlank() || isFolderMarker(pkg) || profile !in users) return null
             return JSONObject().put("pkg", pkg).put("activity", activity.orEmpty()).put("user", profile)
         }
         val home = JSONArray()
