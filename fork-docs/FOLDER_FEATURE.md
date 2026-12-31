@@ -800,9 +800,8 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
 - MOD-019 a MOD-027 validadas por el usuario en dispositivo (2026-12-31).
 - Pruebas manuales de creación, selección, anidamiento, renombrado, retirada, escritorio, swipe,
   persistencia y navegación.
-- Pendiente una pasada completa de aceptación tras la sincronización con `abef86a` (búsqueda
-  recursiva junto a la calculadora y a Private Space de upstream, auto-launch y apps ocultas en
-  carpetas), la validación manual de MOD-010/MOD-011 y las pruebas manuales de backup/restore.
+- Funciones anteriores a MOD-019 y sincronización con `abef86a` validadas por el usuario en dispositivo
+  (2026-12-31): búsqueda recursiva, teclado automático en carpetas, vibraciones y backup/restore.
 
 ## Commits de referencia
 

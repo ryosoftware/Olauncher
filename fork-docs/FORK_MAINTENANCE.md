@@ -51,9 +51,9 @@ Datos comprobados en Git y en la configuración real del proyecto a 2026-12-30.
 
 | Funcionalidad | Estado | Documentación |
 |---|---|---|
-| Gestión avanzada de carpetas | Implementada; validación manual en curso | `../FOLDER_FEATURE.md` |
-| Backup/restore manual de ajustes | Implementada; validación manual pendiente | Este documento |
-| Vibración al abrir el App Drawer | Implementada; validación manual pendiente | Este documento |
+| Gestión avanzada de carpetas | Implementada; validada por el usuario | `../FOLDER_FEATURE.md` |
+| Backup/restore manual de ajustes | Implementada; validada por el usuario | Este documento |
+| Vibración al abrir el App Drawer | Implementada; validada por el usuario | Este documento |
 
 Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita adaptación, Obsoleta.
 
@@ -67,18 +67,18 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 | MOD-004 | Carpetas en escritorio y acciones de swipe | Implementada / probada | `HomeFragment.kt`, `FolderRepository.kt` | `452cd3d` |
 | MOD-005 | Correcciones de refresco, transición y scroll | Implementada / probada | `AppDrawerFragment.kt`, `AppDrawerAdapter.kt`, `adapter_app_drawer.xml` | `c55f5a9` |
 | MOD-006 | `showFoldersFirst` por defecto `false` | Decisión de producto | `FolderRepository.kt` | `dac1090` |
-| MOD-007 | Optimización del renderizado de contenido de carpetas | Probada por compilación; validación manual pendiente | `AppDrawerFragment.kt`, `FolderDrawerController.kt` | `6fc1019` |
+| MOD-007 | Optimización del renderizado de contenido de carpetas | Implementada; validada por el usuario | `AppDrawerFragment.kt`, `FolderDrawerController.kt` | `6fc1019` |
 | MOD-008 | Ocultar el header del buscador dentro de carpetas | Obsoleta; revertida por MOD-011 | `AppDrawerFragment.kt`, `fragment_app_drawer.xml`, `layout-land/fragment_app_drawer.xml` | `0dc1c57` |
 | MOD-009 | Mover una carpeta anidada a la raíz desde el selector | Implementada / probada | `FolderStore.kt`, `FolderRepository.kt`, `FolderPickerFragment.kt`, `FolderPickerAdapter.kt`, `strings_folders.xml` | `c1ea348` |
-| MOD-010 | Preferencia interna de teclado automático dentro de carpetas | Implementada; validación manual pendiente | `FolderRepository.kt`, `FolderDrawerController.kt`, `AppDrawerFragment.kt` | `3836b32` |
-| MOD-011 | Búsqueda recursiva en carpetas y subcarpetas | Implementada; validación manual pendiente | `FolderStore.kt`, `FolderDrawerController.kt`, `AppDrawerAdapter.kt`, `AppDrawerFragment.kt`, tests | `3836b32` |
-| MOD-012 | Eliminar warning de `RecyclerView.scrollTo` en las transiciones del App Drawer | Implementada; validación manual pendiente | `res/layout/fragment_app_drawer.xml`, `res/layout-land/fragment_app_drawer.xml` | `5719143` |
-| MOD-013 | Backup/restore manual de ajustes en JSON | Implementada; validación manual pendiente | `backup/PrefsBackup.kt`, `backup/BackupRestoreController.kt`, `SettingsFragment.kt`, layouts, strings, tests | `107ee5b` |
-| MOD-014 | Evitar que el App Drawer quede vacío al volver del selector de carpetas | Implementada; validación manual pendiente | `AppDrawerAdapter.kt` | `8994e2f` (adaptada en la sync con `abef86a`) |
-| MOD-015 | Escalar el indicador de carpeta con el tamaño de texto | Implementada; validación manual pendiente | `AppDrawerAdapter.kt` | `6192b69` |
+| MOD-010 | Preferencia interna de teclado automático dentro de carpetas | Implementada; validada por el usuario | `FolderRepository.kt`, `FolderDrawerController.kt`, `AppDrawerFragment.kt` | `3836b32` |
+| MOD-011 | Búsqueda recursiva en carpetas y subcarpetas | Implementada; validada por el usuario | `FolderStore.kt`, `FolderDrawerController.kt`, `AppDrawerAdapter.kt`, `AppDrawerFragment.kt`, tests | `3836b32` |
+| MOD-012 | Eliminar warning de `RecyclerView.scrollTo` en las transiciones del App Drawer | Implementada; validada por el usuario | `res/layout/fragment_app_drawer.xml`, `res/layout-land/fragment_app_drawer.xml` | `5719143` |
+| MOD-013 | Backup/restore manual de ajustes en JSON | Implementada; validada por el usuario | `backup/PrefsBackup.kt`, `backup/BackupRestoreController.kt`, `SettingsFragment.kt`, layouts, strings, tests | `107ee5b` |
+| MOD-014 | Evitar que el App Drawer quede vacío al volver del selector de carpetas | Implementada; validada por el usuario | `AppDrawerAdapter.kt` | `8994e2f` (adaptada en la sync con `abef86a`) |
+| MOD-015 | Escalar el indicador de carpeta con el tamaño de texto | Implementada; validada por el usuario | `AppDrawerAdapter.kt` | `6192b69` |
 | MOD-016 | Rechazar entrada de búsqueda sin coincidencias en el App Drawer | **Retirada** por decisión de producto en la sync con `abef86a` (incompatible con #816, #790, #794 y #802). ID reservado. El permiso `VIBRATE` se conserva para MOD-017/018 | `AppDrawerFragment.kt` (se conserva `VIBRATE` en `AndroidManifest.xml` para otros MODs) | `d8061a3` (retirada en `4620c6d`) |
-| MOD-017 | Vibración háptica al abrir el App Drawer con swipe up | Implementada; validación manual pendiente | `helper/Extensions.kt`, `ui/HomeFragment.kt`, `AndroidManifest.xml` | `c828508` |
-| MOD-018 | Vibración háptica sutil al tocar elementos de lista/escritorio | Implementada; validación manual pendiente | `ui/AppDrawerAdapter.kt`, `ui/HomeFragment.kt`, `folders/FolderPickerAdapter.kt` | `0eda2f0`, `f7fe53c` (`EFFECT_TICK`), `0fa8b1b` (fila completa en Home) |
+| MOD-017 | Vibración háptica al abrir el App Drawer con swipe up | Implementada; validada por el usuario | `helper/Extensions.kt`, `ui/HomeFragment.kt`, `AndroidManifest.xml` | `c828508` |
+| MOD-018 | Vibración háptica sutil al tocar elementos de lista/escritorio | Implementada; validada por el usuario | `ui/AppDrawerAdapter.kt`, `ui/HomeFragment.kt`, `folders/FolderPickerAdapter.kt` | `0eda2f0`, `f7fe53c` (`EFFECT_TICK`), `0fa8b1b` (fila completa en Home) |
 | MOD-019 | Raíz del cajón según carpetas alcanzables y conservación de carpetas en huecos ocultos o gestos desactivados | Implementada; validada por el usuario | `folders/FolderDrawerController.kt`, `folders/FolderRepository.kt`, tests | `a0e150c` |
 | MOD-020 | Apps y pinned-shortcuts en un número ilimitado de carpetas | Implementada; validada por el usuario | `folders/FolderRepository.kt`, `folders/FolderStore.kt`, tests | `a0e150c` |
 | MOD-021 | Casilla «Conservar también en esta carpeta» en el selector (mover o copiar) | Implementada; validada por el usuario | `folders/FolderPickerFragment.kt`, `folders/FolderRepository.kt`, `res/layout/folder_picker_keep.xml`, `strings_folders.xml`, tests | `79c48e4` |
@@ -88,6 +88,7 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 | MOD-025 | Resultados de carpetas: orden alfabético, «Quitar» en subcarpetas y todas las entradas de un paquete al abrir la carpeta | Implementada; validada por el usuario | `folders/FolderDrawerController.kt`, `ui/AppDrawerAdapter.kt`, tests | `96416e0` |
 | MOD-026 | Reglas de carpetas: no ofrecerlas en reloj, calendario y tiempo de uso, y nombres únicos al moverlas | Implementada; validada por el usuario | `folders/FolderDrawerController.kt`, `folders/FolderStore.kt`, `folders/FolderPickerFragment.kt`, tests | `9d983a2` |
 | MOD-027 | Carpetas en Inicio: Atrás tras el selector y renombrar un hueco | Implementada; validada por el usuario | `folders/FolderDrawerController.kt`, `ui/AppDrawerFragment.kt`, tests | `70c7f4a` |
+| MOD-028 | No enviar carpetas a Pro Launcher en su configuración inicial | Implementada; envío a Pro sin comprobar | `data/SetupProvider.kt` | Pendiente de commit del usuario |
 
 ### Detalles relevantes
 
@@ -124,6 +125,7 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 - **MOD-025:** (1) los resultados de búsqueda que están en carpetas se ordenan con los demás (antes iban al final); el espacio privado sigue al final, como en upstream. (2) «Quitar» o «Borrar» sobre un resultado de una subcarpeta no hacía nada: ahora se quita de la carpeta abierta si está en ella y, si no, de todas las subcarpetas de esta que lo contienen; una carpeta anidada encontrada desde la raíz se quita de su carpeta padre. (3) Al abrir una carpeta se ven todas las entradas de un paquete con varios iconos, que entran y salen juntas. (4) En la raíz, el botón que elimina del todo un pinned-shortcut dice «Borrar» en vez de «Quitar», para no confundirlo con sacarlo de una carpeta; es la única línea que cambia en un archivo de upstream (`AppDrawerAdapter.kt`).
 - **MOD-026:** (1) reloj, calendario y tiempo de uso solo pueden abrir apps, así que sus listas ya no muestran carpetas (`flagsWithoutFolders`). (2) `addToFolder` y `moveFolder` rechazan con `NAME_CONFLICT` mover una carpeta donde ya hay otra con su nombre; el selector muestra el aviso de nombre existente y no cambia nada. Los datos ya guardados con nombres repetidos se conservan. No cambia ningún archivo de upstream.
 - **MOD-027:** (1) `openPathTo` olvidaba que la carpeta se abrió desde Inicio o un gesto, y tras pasar por el selector Atrás llevaba al cajón. Ahora conserva la carpeta de origen y la ruta empieza en ella. (2) Renombrar un hueco de Inicio con una carpeta no tenía efecto, porque el nombre del hueco se sincroniza con el de la carpeta. Ahora se renombra la carpeta en todas partes, con el aviso de nombre existente si procede. En `AppDrawerFragment` solo se añade un bloque antes del `when` de upstream que guarda el nombre.
+- **MOD-028:** `SetupProvider` (upstream) entrega a Pro Launcher los huecos de Inicio y las apps de reloj, calendario y tiempo de pantalla. Un hueco con carpeta se enviaba como si `folder:<id>` fuese un paquete. `target()` ahora lo descarta con `isFolderMarker`, igual que un hueco vacío. Las apps de la carpeta no se envían en su lugar. Tras un merge, conservar esa condición.
 
 ## 6. Arquitectura y decisiones de implementación
 
@@ -161,6 +163,7 @@ Comprobado con `git diff 2606973..HEAD` y el árbol de trabajo.
 | `res/layout/fragment_home.xml` y `layout-land/...` | Inicio | Huecos a ancho completo para que toda la fila sea pulsable (MOD-018) | Medio |
 | `data/Constants.kt`, `res/values/strings.xml` y `values-es-rES` | Ajustes | URL de GitHub del fork y texto de atribución `tanuj_github` | Bajo |
 | `folders/FolderPickerAdapter.kt` | Carpetas / haptics | Selector de carpetas; vibración sutil al tocar destino/acciones (MOD-018) | Bajo |
+| `data/SetupProvider.kt` | Carpetas | Condición `isFolderMarker` en `target()` (MOD-028) | Bajo |
 | `app/src/main/AndroidManifest.xml` | App Drawer / haptics | Permiso `VIBRATE` para MOD-017 y MOD-018 (conservado tras retirar MOD-016). Auto-fusionado con intents de upstream (Menu key / `OPEN_APP_DRAWER` en `MainActivity`) | Bajo |
 | `res/layout/adapter_app_drawer.xml` | Carpetas | Celda «Carpeta» (`appFolder` junto a las acciones de upstream) | Medio |
 | `res/layout/fragment_app_drawer.xml` y `layout-land/...` | Carpetas | Título de carpeta (`folderPath`), `searchRow` y contenedor intermedio `LinearLayout` con `recyclerView` como nieto del root (MOD-012) junto a `calculationResult` de upstream (#816) | Medio |
@@ -174,7 +177,7 @@ Comprobado con `git diff 2606973..HEAD` y el árbol de trabajo.
 | `res/layout/folder_picker_keep.xml` | Carpetas | Casilla del selector (MOD-021) | Bajo |
 | `gradle/libs.versions.toml`, `app/build.gradle` | Backup/restore | `org.json` solo para pruebas JVM | Bajo |
 
-MOD-010 y MOD-011 en `3836b32`; MOD-012 en `5719143`; MOD-009 en `c1ea348`; MOD-013 en `107ee5b`; MOD-014 en `8994e2f`; MOD-015 en `6192b69`. MOD-016 se introdujo en `d8061a3` y está **retirada** en el merge `4620c6d`. MOD-017 está confirmada en `c828508`. MOD-018 está confirmada en `0eda2f0`, `f7fe53c` (`EFFECT_TICK`) y `0fa8b1b` (fila completa tappable en Home), integrada en `HEAD` mediante el merge `71e3f25`; su validación manual sigue pendiente.
+MOD-010 y MOD-011 en `3836b32`; MOD-012 en `5719143`; MOD-009 en `c1ea348`; MOD-013 en `107ee5b`; MOD-014 en `8994e2f`; MOD-015 en `6192b69`. MOD-016 se introdujo en `d8061a3` y está **retirada** en el merge `4620c6d`. MOD-017 está confirmada en `c828508`. MOD-018 está confirmada en `0eda2f0`, `f7fe53c` (`EFFECT_TICK`) y `0fa8b1b` (fila completa tappable en Home), integrada en `HEAD` mediante el merge `71e3f25`; validada por el usuario en dispositivo (2026-12-31).
 
 ## 8. Pruebas y prevención de regresiones
 
@@ -213,7 +216,7 @@ Resultados reales (2026-11-22, tras MOD-014):
 - `testDebugUnitTest`: **54 tests, BUILD SUCCESSFUL**.
 - `assembleDebug`: **BUILD SUCCESSFUL**.
 - `lintDebug`: mismos **22 errores y 107 avisos** preexistentes; sin hallazgos en `AppDrawerAdapter.kt`.
-- Pendiente de validación manual: volver del selector de carpetas desde la raíz y desde una carpeta, con y sin búsqueda, comprobando que la lista sigue visible.
+- Validado por el usuario en dispositivo (2026-12-31). Casos de la lista de comprobación: volver del selector de carpetas desde la raíz y desde una carpeta, con y sin búsqueda, comprobando que la lista sigue visible.
 
 Resultados reales (2026-12-01, tras MOD-015):
 
@@ -229,14 +232,14 @@ Resultados reales (2026-12-18, tras MOD-017):
 - `./gradlew testDebugUnitTest assembleDebug lintDebug --console=plain`: `testDebugUnitTest` y `assembleDebug` **BUILD SUCCESSFUL**; **54 tests, 0 fallos, 0 errores**.
 - `compileDebugKotlin`: correcto; los avisos de deprecación son preexistentes.
 - `lintDebug`: **22 errores y 107 avisos preexistentes** (`NewApi`, `MissingTranslation`, etc.). La tarea termina en fallo por esos errores conocidos, sin hallazgos nuevos en `Extensions.kt`, `HomeFragment.kt` ni `AppDrawerFragment.kt`.
-- No hay unit tests de la vibración (requeriría Robolectric o instrumentación); queda pendiente la validación manual: swipe up desde Home vibra una vez y no vibran los taps en huecos de home, reloj/calendario/tiempo de pantalla, la apertura de carpetas ni la navegación desde Ajustes.
+- No hay unit tests de la vibración (requeriría Robolectric o instrumentación); validado por el usuario en dispositivo (2026-12-31). Casos de la lista de comprobación: swipe up desde Home vibra una vez y no vibran los taps en huecos de home, reloj/calendario/tiempo de pantalla, la apertura de carpetas ni la navegación desde Ajustes.
 
 Resultados reales (2026-12-21, tras MOD-018):
 
 - `./gradlew testDebugUnitTest assembleDebug --console=plain`: **BUILD SUCCESSFUL** (`testDebugUnitTest` + `assembleDebug`).
 - `compileDebugKotlin`: correcto; los avisos de deprecación son preexistentes.
 - `lintDebug`: no ejecutado en esta pasada.
-- Pendiente de validación manual: tap en fila del App Drawer vibra sutilmente; tap en app/clock/date/screen-time del escritorio vibra sutilmente; tap en filas del selector de carpetas vibra sutilmente; swipe izquierda/derecha vibra solo si el gesto está habilitado; doble toque vibra solo si `lockModeOn` está activado; no vibra en auto-launch por búsqueda ni en long-press/gestos deshabilitados; no hay doble vibración perceptible al abrir el drawer por swipe up.
+- Validado por el usuario en dispositivo (2026-12-31). Casos de la lista de comprobación: tap en fila del App Drawer vibra sutilmente; tap en app/clock/date/screen-time del escritorio vibra sutilmente; tap en filas del selector de carpetas vibra sutilmente; swipe izquierda/derecha vibra solo si el gesto está habilitado; doble toque vibra solo si `lockModeOn` está activado; no vibra en auto-launch por búsqueda ni en long-press/gestos deshabilitados; no hay doble vibración perceptible al abrir el drawer por swipe up.
 
 Resultados reales (2026-12-30, sincronización con upstream `abef86a` y retirada de MOD-016, merge `4620c6d`):
 
@@ -249,7 +252,7 @@ Resultados reales (2026-12-30, sincronización con upstream `abef86a` y retirada
   - Avisos: los 2 avisos que separan al merge de upstream puro (112 vs 110) son recursos preexistentes del fork (`Overdraw` en `adapter_folder_picker_row.xml` por el fondo del tema cambiado por upstream, y `UnusedResources` de `R.string.new_app_minimal_todo_lists`, cuyo uso en `SettingsFragment` ya estaba comentado en el fork antes del merge-base `0cc0a38` a favor de `tanuj_github`).
   - **Cero hallazgos de lint (errores o avisos)** en `AppDrawerAdapter.kt`, `AppDrawerFragment.kt`, `MainActivity.kt`, `backup/` ni `folders/`. En `fragment_app_drawer.xml` (portrait y land) solo aparece el `Overdraw` de fondo del root que también reporta upstream puro.
 - Auditoría estática: 0 marcadores `<<<<<<<`/`=======`/`>>>>>>>` en `app/src` y `README.md`; 0 referencias a APIs retiradas (`lastAcceptedQuery`, `appFilteredList`, `adapter.filter.filter`, `allowAutoLaunch`, `privateSpaceAvailable`/`privateSpaceLocked`/`privateSpaceApps`, `togglePrivateSpaceLock`, `restartLauncherOrCheckTheme`). Verificación de líneas `+` del diff upstream `0cc0a38..abef86a`: presentes al 100 % en los archivos `.kt`/`.xml` salvo las sustituciones conscientes de `AppDrawerAdapter.kt` y `AppDrawerFragment.kt` documentadas arriba. Las copias temporales `/tmp/opencode/lint-head` y `/tmp/opencode/lint-upstream` se borraron tras extraer los resultados.
-- Pendiente de validación manual de esta sincronización (ver checklist entregado al usuario): apertura del drawer (swipe, tecla Menu #472, intent `OPEN_APP_DRAWER` #712), búsqueda con diacríticos/apóstrofes (#812) y recursiva en carpetas/subcarpetas (MOD-011), ausencia de rechazo de caracteres tras retirar MOD-016, calculadora en raíz y dentro de carpetas (#816) sin auto-launch ni superposición de lista, auto-launch único sin dobles lanzamientos ni lanzamientos obsoletos (#802) y nunca de carpetas, Private Space bloqueado/oculto/desbloqueado (#790) en raíz y ausente dentro de carpetas, ocultar una app en raíz sin que desaparezca de sus carpetas (y sin parpadeo) y sin duplicar filas (#794), no vaciado del drawer al volver del selector (MOD-014), apertura de carpetas desde resultados de búsqueda y Atrás, `keepScreenOnStop` del backup SAF junto a reinicio por cambio de tema (#793), TalkBack de slots home/settings/app drawer (#808), tamaño de texto 2× con long-press (#804), renombrado sobre el teclado (#410) y vibraciones MOD-017/MOD-018 (sin vibración de búsqueda sin resultados).
+- Sincronización validada por el usuario en dispositivo (2026-12-31). Casos de la lista de comprobación: apertura del drawer (swipe, tecla Menu #472, intent `OPEN_APP_DRAWER` #712), búsqueda con diacríticos/apóstrofes (#812) y recursiva en carpetas/subcarpetas (MOD-011), ausencia de rechazo de caracteres tras retirar MOD-016, calculadora en raíz y dentro de carpetas (#816) sin auto-launch ni superposición de lista, auto-launch único sin dobles lanzamientos ni lanzamientos obsoletos (#802) y nunca de carpetas, Private Space bloqueado/oculto/desbloqueado (#790) en raíz y ausente dentro de carpetas, ocultar una app en raíz sin que desaparezca de sus carpetas (y sin parpadeo) y sin duplicar filas (#794), no vaciado del drawer al volver del selector (MOD-014), apertura de carpetas desde resultados de búsqueda y Atrás, `keepScreenOnStop` del backup SAF junto a reinicio por cambio de tema (#793), TalkBack de slots home/settings/app drawer (#808), tamaño de texto 2× con long-press (#804), renombrado sobre el teclado (#410) y vibraciones MOD-017/MOD-018 (sin vibración de búsqueda sin resultados).
 
 Resultados reales (2026-12-31, tras MOD-019 y MOD-020):
 
@@ -308,6 +311,12 @@ Resultados reales (2026-12-31, tras eliminar código sin uso):
 - `lintDebug`: los mismos **31 errores** y **113 avisos**, uno más que antes: `R.string.remove`, de upstream, quedó sin uso con MOD-025. Se conserva para no modificar las traducciones de upstream.
 - `assembleRelease`: no ejecutado.
 
+Resultados reales (2026-12-31, tras MOD-028):
+
+- `gradle testDebugUnitTest assembleDebug --parallel --console=plain` (Gradle 8.11.1, JDK 21, en una copia del árbol de trabajo): **BUILD SUCCESSFUL**; **116 tests, 0 fallos, 0 errores, 0 omitidos**.
+- `SetupProvider` no tiene prueba automática (necesita servicios de Android) y no se ha comprobado la recepción en Pro Launcher.
+- `lintDebug` y `assembleRelease`: no ejecutados.
+
 Pruebas manuales realizadas durante el desarrollo:
 
 - Crear, abrir, anidar, renombrar y quitar carpetas.
@@ -320,7 +329,7 @@ Pruebas manuales realizadas durante el desarrollo:
 - Teclado automático dentro de carpetas con la nueva preferencia activada y desactivada.
 - Limitación observada: pinned-shortcuts fijados por otro launcher no son visibles para Olauncher.
 
-Pendiente de validación manual de MOD-013:
+MOD-013 validada por el usuario en dispositivo (2026-12-31). Casos de la lista de comprobación:
 
 - Guardar un backup desde Ajustes y comprobar que el archivo JSON es legible.
 - Restaurar en la misma instalación: carpetas, referencias de escritorio/swipe, apps ocultas, renombrados, tema, tamaño de texto y wallpaper diario.
@@ -328,7 +337,7 @@ Pendiente de validación manual de MOD-013:
 - Cancelar los diálogos de selección y confirmación sin modificar datos.
 - Abrir un archivo inválido y comprobar que no se altera nada.
 
-Pendiente de validación manual: comportamiento final de MOD-010 y MOD-011 (teclado y búsqueda recursiva en dispositivos reales), comprobar en dispositivo que desaparece el warning `RecyclerView does not support scrolling...` con MOD-012, comprobar que el chevron de carpeta escala con el tamaño de texto (MOD-015) y una pasada completa de aceptación.
+Validado por el usuario en dispositivo (2026-12-31). Casos de la lista de comprobación: comportamiento final de MOD-010 y MOD-011 (teclado y búsqueda recursiva en dispositivos reales), comprobar en dispositivo que desaparece el warning `RecyclerView does not support scrolling...` con MOD-012, comprobar que el chevron de carpeta escala con el tamaño de texto (MOD-015) y una pasada completa de aceptación.
 
 No existen pruebas instrumentadas en el proyecto.
 
@@ -386,7 +395,9 @@ Cualquier agente que trabaje en este repositorio debe:
 | 2026-12-31 | Carpetas fuera de reloj, calendario y tiempo de uso, y nombres únicos al moverlas (MOD-026) | Carpetas | `9d983a2` |
 | 2026-12-31 | Carpetas en Inicio: Atrás tras el selector y renombrar un hueco (MOD-027) | Carpetas / Inicio | `70c7f4a` |
 | 2026-12-31 | Eliminar código propio sin uso: métodos de `folders/`, parámetros de `vibrateTap` y `listVersion` del adaptador. Sin cambios de comportamiento | Infraestructura | `a03da85` |
-| 2026-12-31 | Poner al día la documentación: merge `4620c6d`, versiones e inventario | Documentación | Pendiente de commit del usuario |
+| 2026-12-31 | Recuperar en `.gitignore` las exclusiones de upstream `/captures`, `.externalNativeBuild`, `.cxx` y `google-services.json` (retiradas en `3ba6ce1`) | Infraestructura | Pendiente de commit del usuario |
+| 2026-12-31 | No enviar carpetas a Pro Launcher (MOD-028) | Carpetas | Pendiente de commit del usuario |
+| 2026-12-31 | Poner al día la documentación: merge `4620c6d`, versiones, inventario y validaciones manuales | Documentación | Pendiente de commit del usuario |
 
 ## 11. Problemas conocidos y deuda técnica
 
