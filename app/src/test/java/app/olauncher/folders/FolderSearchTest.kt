@@ -6,6 +6,8 @@ import android.os.UserHandle
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Corpus de búsqueda: debe contener todo lo que upstream encuentra, más el contenido de carpetas. */
@@ -65,7 +67,7 @@ class FolderSearchTest {
     fun `tambien encuentra todas las entradas si el paquete esta en una carpeta`() {
         folderWith(duoOne)
 
-        assertEquals(listOf("F", "Duo 1", "Duo 2"), search(listOf(duoOne, duoTwo)))
+        assertEquals(listOf("Duo 1", "Duo 2", "F"), search(listOf(duoOne, duoTwo)))
     }
 
     @Test
@@ -75,5 +77,76 @@ class FolderSearchTest {
         folderWith(duoOne)
 
         assertEquals(listOf("Duo 1", "Duo 2", "F"), search(listOf(duoOne, duoTwo)))
+    }
+
+    @Test
+    fun `los resultados de carpetas se ordenan con los demas y el espacio privado va al final`() {
+        val zeta = app("Zeta", "com.z")
+        val aaa = app("Aaa privada", "com.aaa", user = UserHandle(10))
+        folderWith(alfa)
+
+        assertEquals(listOf("Alfa", "F", "Zeta", "Aaa privada"), search(listOf(alfa, zeta), listOf(aaa)))
+    }
+
+    @Test
+    fun `al abrir una carpeta se ven todas las entradas de un paquete`() {
+        val folder = folderWith(duoOne)
+        val controller = FolderDrawerController(context).apply { open(folder) }
+
+        val visible = controller.visibleItems(listOf(duoOne, duoTwo), emptyList(), Constants.FLAG_LAUNCH_APP)
+
+        assertEquals(listOf("Duo 1", "Duo 2"), visible.map { it.appLabel })
+    }
+
+    // ------------------------------------------- quitar desde un resultado de búsqueda
+
+    private val alfaId = itemIdOf(alfa)!!
+
+    /** Subcarpeta de [parent] que contiene a [alfa]. */
+    private fun subfolderWithAlfa(parent: String, name: String): String =
+        repository.createFolder(name).also {
+            repository.addItemToFolder(parent, it)
+            repository.addItemToFolder(it, alfaId)
+        }
+
+    private fun removeInside(folder: String, item: AppModel) =
+        FolderDrawerController(context).apply { open(folder) }.removeFromCurrentFolder(item)
+
+    @Test
+    fun `quitar un resultado de subcarpetas lo quita de ellas y no de otras carpetas`() {
+        val open = repository.createFolder("Abierta")
+        subfolderWithAlfa(open, "H1")
+        subfolderWithAlfa(open, "H2")
+        val other = folderWith(alfa)
+        assertEquals(listOf("Alfa", "H1", "H2"), search(listOf(alfa), openFolder = open))
+
+        assertTrue(removeInside(open, alfa))
+
+        assertEquals(listOf(other), repository.containingFolders(alfaId))
+    }
+
+    @Test
+    fun `si esta en la carpeta abierta solo se quita de ella`() {
+        val open = folderWith(alfa)
+        val child = subfolderWithAlfa(open, "H")
+
+        assertTrue(removeInside(open, alfa))
+
+        assertEquals(listOf(child), repository.containingFolders(alfaId))
+    }
+
+    @Test
+    fun `quitar una carpeta anidada funciona desde la raiz y desde una carpeta superior`() {
+        val open = repository.createFolder("Abierta")
+        val middle = subfolderWithAlfa(open, "Media")
+        val first = subfolderWithAlfa(middle, "N1")
+        val second = subfolderWithAlfa(middle, "N2")
+
+        assertTrue(FolderDrawerController(context).removeFolderFromDrawer(app("N1", first)))
+        assertTrue(removeInside(open, app("N2", second)))
+
+        assertFalse(repository.folderExists(first))
+        assertFalse(repository.folderExists(second))
+        assertTrue(repository.folderExists(middle))
     }
 }

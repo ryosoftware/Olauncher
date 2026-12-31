@@ -600,6 +600,11 @@ La funcionalidad se considerará implementada cuando se cumplan los siguientes c
 - La búsqueda abarca el nivel actual y todas sus subcarpetas, incluidos los nombres de subcarpeta.
 - La búsqueda desde la raíz encuentra también las apps del espacio privado desbloqueado y todas las
   entradas de un paquete con varios iconos.
+- Los resultados que están en carpetas se ordenan con los demás; el espacio privado va al final.
+- «Quitar» sobre un resultado lo quita de la carpeta abierta o, si no está en ella, de todas sus
+  subcarpetas que lo contienen. Una carpeta anidada se quita de su carpeta padre.
+- Al abrir una carpeta se ven todas las entradas de un paquete con varios iconos.
+- En la raíz, eliminar del todo un pinned-shortcut se llama «Borrar»; «Quitar» solo lo saca de una carpeta.
 - La barra de búsqueda es visible dentro de las carpetas.
 
 ### 16.3. Configuración
@@ -781,11 +786,11 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
 
 ## Pruebas
 
-- 104 pruebas unitarias (0 fallos, 0 errores; 2026-12-31), incluidas las de recorrido de subárboles para la
+- 109 pruebas unitarias (0 fallos, 0 errores; 2026-12-31), incluidas las de recorrido de subárboles para la
   búsqueda, serialización del backup y las incorporadas desde upstream (`CalculatorTest`,
   `DrawerSearchTest`, `AppSearchMatcherTest`, `LauncherThemeTest`).
-- `assembleDebug` correcto tras MOD-019 a MOD-024 (2026-12-31).
-- MOD-019, MOD-020 y MOD-021 validadas por el usuario en dispositivo (2026-12-31). Pendiente la de MOD-022 a MOD-024.
+- `assembleDebug` correcto tras MOD-019 a MOD-025 (2026-12-31).
+- MOD-019, MOD-020 y MOD-021 validadas por el usuario en dispositivo (2026-12-31). Pendiente la de MOD-022 a MOD-025.
 - Pruebas manuales de creación, selección, anidamiento, renombrado, retirada, escritorio, swipe,
   persistencia y navegación.
 - Pendiente una pasada completa de aceptación tras la sincronización con `abef86a` (búsqueda

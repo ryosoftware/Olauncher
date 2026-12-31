@@ -358,8 +358,9 @@ class AppDrawerAdapter(
                         true -> 1.0f
                         false -> 0.5f
                     }
+                    // «Borrar», no «Quitar»: elimina el shortcut del todo, no solo de una carpeta
                     appDelete.text = if (appModel is AppModel.PinnedShortcut)
-                        root.context.getString(R.string.remove)
+                        root.context.getString(R.string.folder_delete)
                     else
                         root.context.getString(R.string.delete)
                     val folderLabel = if (isFolder) folderRemoveLabel(appModel) else 0

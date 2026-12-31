@@ -104,18 +104,28 @@ class FolderDrawerController(context: Context) {
         return result
     }
 
+    /**
+     * Quita [appModel] de la carpeta abierta. Si es un resultado de búsqueda que solo está en
+     * subcarpetas, lo quita de todas ellas.
+     */
     fun removeFromCurrentFolder(appModel: AppModel): Boolean {
         val folderId = currentFolderId ?: return false
         val itemId = itemIdOf(appModel) ?: return false
-        val result = repository.removeItemFromFolder(folderId, itemId)
+        val containing = store.containingFolders(itemId)
+        val targets = if (folderId in containing) listOf(folderId)
+        else containing.intersect(store.subtreeFolderIds(folderId).toSet())
+        targets.forEach { repository.removeItemFromFolder(it, itemId) }
         reload()
-        return result
+        return targets.isNotEmpty()
     }
 
+    /** Quita una carpeta de la raíz o, si es un resultado de búsqueda anidado, de su carpeta padre. */
     fun removeFolderFromDrawer(appModel: AppModel): Boolean {
         val folderId = appModel.appPackage
         if (!isFolderMarker(folderId)) return false
-        val result = repository.removeFolderFromDrawer(folderId)
+        val parentId = store.parentOf(folderId)
+        val result = if (parentId == null) repository.removeFolderFromDrawer(folderId)
+        else repository.removeFolderFromParent(parentId, folderId)
         reload()
         return result
     }
@@ -136,7 +146,7 @@ class FolderDrawerController(context: Context) {
     /**
      * Corpus para la búsqueda: los elementos visibles del nivel actual más todo el contenido de
      * las carpetas de ese nivel y de sus subcarpetas. [resolveApps] debe incluir las apps ocultas
-     * que puedan vivir dentro de carpetas. En la raíz incluye también [extraApps], como upstream.
+     * que puedan vivir dentro de carpetas. En la raíz añade [extraApps] al final, como upstream.
      * El contenido de carpetas que ya está visible no se repite; las distintas entradas de un mismo
      * paquete comparten identidad y se conservan todas.
      */
@@ -148,16 +158,27 @@ class FolderDrawerController(context: Context) {
     ): List<AppModel> {
         if (flag != Constants.FLAG_LAUNCH_APP) return visible
 
-        val byId = (resolveApps + extraApps).distinct().groupBy { itemIdOf(it) }
-        val result = (if (isInsideFolder) visible else visible + extraApps).toMutableList()
-        val found = result.mapTo(HashSet()) { itemIdOf(it) }
-
-        store.subtreeItemIds(currentFolderId).filter { found.add(it) }.forEach { itemId ->
-            if (store.isFolderId(itemId)) folderRow(itemId)?.let { result.add(it) }
-            else result.addAll(byId[itemId].orEmpty())
-        }
-        return result
+        val privateApps = if (isInsideFolder) emptyList() else extraApps
+        val found = (visible + privateApps).mapTo(HashSet()) { itemIdOf(it) }
+        val nestedIds = store.subtreeItemIds(currentFolderId).filterNot { it in found }
+        if (nestedIds.isEmpty()) return visible + privateApps
+        return sorted(visible + resolve(nestedIds, resolveApps + extraApps)) + privateApps
     }
+
+    /** Filas de [itemIds]; de un paquete con varias entradas devuelve todas. */
+    private fun resolve(itemIds: List<String>, apps: List<AppModel>): List<AppModel> {
+        val byId = apps.distinct().groupBy { itemIdOf(it) }
+        return itemIds.flatMap { id ->
+            if (store.isFolderId(id)) listOfNotNull(folderRow(id)) else byId[id].orEmpty()
+        }
+    }
+
+    private fun sorted(items: List<AppModel>): MutableList<AppModel> = FolderSort.sorted(
+        items = items,
+        labelOf = { it.appLabel },
+        isFolder = { isFolderMarker(it.appPackage) },
+        foldersFirst = repository.showFoldersFirst,
+    ).toMutableList()
 
     private fun rootItems(apps: List<AppModel>, flag: Int): MutableList<AppModel> {
         if (flag == Constants.FLAG_HIDDEN_APPS) return apps.toMutableList()
@@ -173,33 +194,15 @@ class FolderDrawerController(context: Context) {
         val folderRows = store.rootFolderIds().mapNotNull { folderRow(it) }
         if (folderRows.isEmpty()) return visible
 
-        visible.addAll(folderRows)
-        return FolderSort.sorted(
-            items = visible,
-            labelOf = { it.appLabel },
-            isFolder = { isFolderMarker(it.appPackage) },
-            foldersFirst = repository.showFoldersFirst,
-        ).toMutableList()
+        return sorted(visible + folderRows)
     }
 
     private fun folderItems(
         folderId: String,
         apps: List<AppModel>,
         extraApps: List<AppModel>,
-    ): MutableList<AppModel> {
-        val byId = HashMap<String, AppModel>()
-        (apps + extraApps).forEach { item -> itemIdOf(item)?.let { byId[it] = item } }
-
-        val items = store.childrenOf(folderId).mapNotNull { itemId ->
-            if (store.isFolderId(itemId)) folderRow(itemId) else byId[itemId]
-        }
-        return FolderSort.sorted(
-            items = items,
-            labelOf = { it.appLabel },
-            isFolder = { isFolderMarker(it.appPackage) },
-            foldersFirst = repository.showFoldersFirst,
-        ).toMutableList()
-    }
+    ): MutableList<AppModel> =
+        sorted(resolve(store.childrenOf(folderId), apps + extraApps))
 
     private fun folderRow(folderId: String): AppModel.App? {
         val name = store.folderName(folderId) ?: return null
