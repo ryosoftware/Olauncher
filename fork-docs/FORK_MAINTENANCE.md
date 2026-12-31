@@ -88,7 +88,7 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 | MOD-025 | Resultados de carpetas: orden alfabético, «Quitar» en subcarpetas y todas las entradas de un paquete al abrir la carpeta | Implementada; validada por el usuario | `folders/FolderDrawerController.kt`, `ui/AppDrawerAdapter.kt`, tests | `96416e0` |
 | MOD-026 | Reglas de carpetas: no ofrecerlas en reloj, calendario y tiempo de uso, y nombres únicos al moverlas | Implementada; validada por el usuario | `folders/FolderDrawerController.kt`, `folders/FolderStore.kt`, `folders/FolderPickerFragment.kt`, tests | `9d983a2` |
 | MOD-027 | Carpetas en Inicio: Atrás tras el selector y renombrar un hueco | Implementada; validada por el usuario | `folders/FolderDrawerController.kt`, `ui/AppDrawerFragment.kt`, tests | `70c7f4a` |
-| MOD-028 | No enviar carpetas a Pro Launcher en su configuración inicial | Implementada; envío a Pro sin comprobar | `data/SetupProvider.kt` | Pendiente de commit del usuario |
+| MOD-028 | No enviar carpetas a Pro Launcher en su configuración inicial | Implementada; envío a Pro sin comprobar | `data/SetupProvider.kt` | `366de5b` |
 
 ### Detalles relevantes
 
@@ -395,9 +395,9 @@ Cualquier agente que trabaje en este repositorio debe:
 | 2026-12-31 | Carpetas fuera de reloj, calendario y tiempo de uso, y nombres únicos al moverlas (MOD-026) | Carpetas | `9d983a2` |
 | 2026-12-31 | Carpetas en Inicio: Atrás tras el selector y renombrar un hueco (MOD-027) | Carpetas / Inicio | `70c7f4a` |
 | 2026-12-31 | Eliminar código propio sin uso: métodos de `folders/`, parámetros de `vibrateTap` y `listVersion` del adaptador. Sin cambios de comportamiento | Infraestructura | `a03da85` |
-| 2026-12-31 | Recuperar en `.gitignore` las exclusiones de upstream `/captures`, `.externalNativeBuild`, `.cxx` y `google-services.json` (retiradas en `3ba6ce1`) | Infraestructura | Pendiente de commit del usuario |
-| 2026-12-31 | No enviar carpetas a Pro Launcher (MOD-028) | Carpetas | Pendiente de commit del usuario |
-| 2026-12-31 | Poner al día la documentación: merge `4620c6d`, versiones, inventario y validaciones manuales | Documentación | Pendiente de commit del usuario |
+| 2026-12-31 | Recuperar en `.gitignore` las exclusiones de upstream `/captures`, `.externalNativeBuild`, `.cxx` y `google-services.json` (retiradas en `3ba6ce1`) | Infraestructura | `6a2381f` |
+| 2026-12-31 | No enviar carpetas a Pro Launcher (MOD-028) | Carpetas | `366de5b` |
+| 2026-12-31 | Poner al día la documentación: merge `4620c6d`, versiones, inventario y validaciones manuales | Documentación | `1b2bc63`, `b58ec03` |
 
 ## 11. Problemas conocidos y deuda técnica
 
