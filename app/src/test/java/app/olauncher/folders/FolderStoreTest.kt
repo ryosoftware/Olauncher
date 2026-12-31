@@ -71,60 +71,18 @@ class FolderStoreTest {
     }
 
     @Test
-    fun `con duplicados desactivados la app se mueve entre carpetas`() {
-        val store = FolderStore()
-        val f1 = store.createFolder("F1")
-        val f2 = store.createFolder("F2")
-        store.addItem(f1, appA, allowDuplicateItems = false)
-
-        assertEquals(FolderStore.AddResult.ADDED, store.addItem(f2, appA, allowDuplicateItems = false))
-
-        assertEquals(listOf(f2), store.containingFolders(appA))
-        assertTrue(store.childrenOf(f1).isEmpty())
-    }
-
-    @Test
-    fun `con duplicados activados la app permanece en ambas carpetas`() {
-        val store = FolderStore()
-        val f1 = store.createFolder("F1")
-        val f2 = store.createFolder("F2")
-        store.addItem(f1, appA, allowDuplicateItems = true)
-
-        assertEquals(FolderStore.AddResult.ADDED, store.addItem(f2, appA, allowDuplicateItems = true))
-
-        assertEquals(setOf(f1, f2), store.containingFolders(appA).toSet())
-    }
-
-    @Test
-    fun `una carpeta siempre se mueve aunque los duplicados esten activados`() {
+    fun `una carpeta anadida a otra siempre se mueve`() {
         val store = FolderStore()
         val p1 = store.createFolder("P1")
         val p2 = store.createFolder("P2")
         val child = store.createFolder("C")
 
-        assertEquals(FolderStore.AddResult.ADDED, store.addItem(p1, child, allowDuplicateItems = true))
-        assertEquals(FolderStore.AddResult.ADDED, store.addItem(p2, child, allowDuplicateItems = true))
+        assertEquals(FolderStore.AddResult.ADDED, store.addToFolder(p1, child))
+        assertEquals(FolderStore.AddResult.ADDED, store.addToFolder(p2, child))
 
         assertEquals(p2, store.parentOf(child))
         assertTrue(store.isFolderId(child))
         assertEquals(1, store.referenceCount(child))
-    }
-
-    @Test
-    fun `removeItemFromAllFolders respeta la carpeta exceptuada`() {
-        val store = FolderStore()
-        val f1 = store.createFolder("F1")
-        val f2 = store.createFolder("F2")
-        val f3 = store.createFolder("F3")
-        store.addToFolder(f1, appA)
-        store.addToFolder(f2, appA)
-        store.addToFolder(f3, appA)
-
-        assertTrue(store.removeItemFromAllFolders(appA, exceptFolderId = f1))
-        assertEquals(listOf(f1), store.containingFolders(appA))
-
-        assertTrue(store.removeItemFromAllFolders(appA))
-        assertTrue(store.containingFolders(appA).isEmpty())
     }
 
     // -------------------------------------------------------------- jerarquía

@@ -164,9 +164,11 @@ class FolderDrawerController(context: Context) {
         if (flag == Constants.FLAG_HIDDEN_APPS) return apps.toMutableList()
 
         val visible = apps.toMutableList()
-        // Con allowDuplicateItems=false, la raíz oculta lo que ya vive en alguna carpeta.
+        // Con allowDuplicateItems=false, la raíz oculta lo que ya está en una carpeta alcanzable
+        // desde el cajón. Las carpetas que solo están en Inicio o en un gesto no ocultan nada.
         if (flag == Constants.FLAG_LAUNCH_APP && !repository.allowDuplicateItems) {
-            visible.removeAll { item -> itemIdOf(item)?.let(store::containsItem) == true }
+            val reachable = store.subtreeItemIds(null).toSet()
+            visible.removeAll { item -> itemIdOf(item) in reachable }
         }
 
         val folderRows = store.rootFolderIds().mapNotNull { folderRow(it) }

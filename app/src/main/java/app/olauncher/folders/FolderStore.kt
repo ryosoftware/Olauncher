@@ -206,7 +206,8 @@ class FolderStore(snapshot: Snapshot = Snapshot()) {
 
     /**
      * Añade [itemId] a [folderId]. Las carpetas se mueven (nunca se duplican); las aplicaciones y
-     * los pinned-shortcuts solo se referencian. La política de duplicados vive en el repositorio.
+     * los pinned-shortcuts solo se referencian, y pueden estar
+     * en cualquier número de carpetas.
      */
     fun addToFolder(folderId: String, itemId: String): AddResult {
         val folder = folders[folderId] ?: return AddResult.FOLDER_NOT_FOUND
@@ -223,19 +224,6 @@ class FolderStore(snapshot: Snapshot = Snapshot()) {
 
         folder.children.add(itemId)
         return AddResult.ADDED
-    }
-
-    /**
-     * Añade un elemento aplicando la política de duplicados. Las carpetas siempre se mueven; las
-     * aplicaciones y los pinned-shortcuts se retiran de sus otras carpetas cuando
-     * [allowDuplicateItems] es `false`.
-     */
-    fun addItem(folderId: String, itemId: String, allowDuplicateItems: Boolean): AddResult {
-        if (folderId !in folders) return AddResult.FOLDER_NOT_FOUND
-        if (!allowDuplicateItems && itemId !in folders) {
-            removeItemFromAllFolders(itemId, exceptFolderId = folderId)
-        }
-        return addToFolder(folderId, itemId)
     }
 
     /** Referencia externa: raíz del App Drawer, escritorio o deslizamiento. */
@@ -311,23 +299,6 @@ class FolderStore(snapshot: Snapshot = Snapshot()) {
     /** Quita todas las referencias externas que cumplan [predicate]; el llamador recopila basura. */
     fun removeExternalRefsWhere(predicate: (ExternalRef) -> Boolean) {
         externalRefs.removeAll { predicate(it) }
-    }
-
-    /**
-     * Quita [itemId] de todas las carpetas (salvo [exceptFolderId]). Se usa para mover aplicaciones
-     * y pinned-shortcuts cuando `allowDuplicateItems` vale `false`.
-     */
-    fun removeItemFromAllFolders(itemId: String, exceptFolderId: String? = null): Boolean {
-        var removed = false
-        folders.values.toList().forEach { folder ->
-            if (folder.id == exceptFolderId) return@forEach
-            if (folder.children.remove(itemId)) {
-                removed = true
-                if (itemId in folders) folders[itemId]!!.parentId = null
-            }
-        }
-        if (removed) releaseIfUnreferenced(itemId)
-        return removed
     }
 
     /** Elimina todas las carpetas sin referencias, en cascada. */

@@ -17,7 +17,7 @@ Esta especificación define el comportamiento funcional esperado. Antes de imple
 3. Las carpetas pueden anidarse sin establecer un límite artificial de profundidad.
 4. Una carpeta solo puede tener una ubicación jerárquica dentro del App Drawer: raíz o dentro de otra carpeta.
 5. Una carpeta puede tener referencias adicionales desde el escritorio y las acciones de deslizamiento.
-6. Las aplicaciones y los pinned-shortcuts pueden tener referencias en distintas ubicaciones, dependiendo del valor de `allowDuplicateItems`.
+6. Las aplicaciones y los pinned-shortcuts pueden estar en cualquier número de carpetas, sin límite. `allowDuplicateItems` solo decide si además siguen visibles en la raíz del App Drawer.
 7. Mover una carpeta no debe cambiar su identificador ni perder su contenido.
 8. Las operaciones sobre carpetas deben mantener la integridad de las referencias y de los datos persistidos.
 9. Toda la interfaz nueva debe respetar el diseño y los patrones visuales y funcionales de la versión original de Olauncher.
@@ -28,7 +28,7 @@ Esta especificación define el comportamiento funcional esperado. Antes de imple
 
 Son las aplicaciones instaladas que aparecen en el App Drawer.
 
-Pueden estar en la raíz del App Drawer o dentro de una o varias carpetas, dependiendo de la configuración `allowDuplicateItems`.
+Pueden estar dentro de cualquier número de carpetas. Que además aparezcan en la raíz del App Drawer depende de `allowDuplicateItems` (ver 12.1).
 
 Añadir una aplicación a una carpeta no debe desinstalarla ni modificar su configuración en el sistema Android.
 
@@ -36,7 +36,7 @@ Añadir una aplicación a una carpeta no debe desinstalarla ni modificar su conf
 
 Son los accesos directos fijados que Olauncher permite mostrar en el App Drawer.
 
-Pueden estar en la raíz o dentro de carpetas, dependiendo de la configuración `allowDuplicateItems`.
+Pueden estar dentro de cualquier número de carpetas. Que además aparezcan en la raíz depende de `allowDuplicateItems` (ver 12.1).
 
 Deben tratarse como elementos distintos de las aplicaciones normales, respetando su comportamiento original.
 
@@ -99,47 +99,27 @@ Ejemplos de destinos:
 - `Personal/Documentos`
 - `Trabajo/Proyectos`
 
-La selección de una carpeta debe ejecutar la operación correspondiente según el tipo de elemento y el valor de `allowDuplicateItems`.
+La selección de una carpeta debe ejecutar la operación correspondiente según el tipo de elemento.
 
 ## 5. Añadir elementos a carpetas existentes
 
 ### 5.1. Aplicaciones
 
-El comportamiento dependerá de `allowDuplicateItems`.
+Añadir una aplicación a una carpeta crea una referencia en la carpeta de destino, con independencia de `allowDuplicateItems`:
 
-Cuando `allowDuplicateItems` sea `true`:
-
-- Se añadirá una referencia de la aplicación a la carpeta de destino.
-- La aplicación permanecerá en su ubicación original.
-- No se eliminará de otras carpetas.
-- La aplicación podrá aparecer simultáneamente en distintas ubicaciones.
-
-Cuando `allowDuplicateItems` sea `false`:
-
-- La aplicación se trasladará a la carpeta de destino.
-- Si estaba en la raíz del App Drawer, se ocultará de la raíz.
-- Si estaba en otra carpeta, se eliminará de la carpeta de origen.
-- No se eliminarán otras referencias o configuraciones ajenas a la operación que no formen parte de su ubicación en el App Drawer.
+- No se elimina de otras carpetas; puede estar en cualquier número de ellas, sin límite.
+- Con `allowDuplicateItems = false`, deja de mostrarse en la raíz del App Drawer mientras esté en alguna carpeta alcanzable desde el cajón (ver 12.1).
+- Con `allowDuplicateItems = true`, sigue mostrándose también en la raíz.
+- Quitarla de una carpeta no afecta a las demás.
+- No se eliminan otras referencias o configuraciones ajenas a la operación.
 
 La aplicación seguirá instalada en el dispositivo.
 
 ### 5.2. Pinned-shortcuts
 
-El comportamiento dependerá igualmente de `allowDuplicateItems`.
+Siguen las mismas reglas que las aplicaciones (5.1): pueden estar en cualquier número de carpetas, sin límite, y añadirlos a una no los retira de las demás.
 
-Cuando `allowDuplicateItems` sea `true`:
-
-- Se añadirá una referencia del pinned-shortcut a la carpeta de destino.
-- El pinned-shortcut permanecerá en su ubicación original.
-- No se eliminará de otras carpetas.
-
-Cuando `allowDuplicateItems` sea `false`:
-
-- El pinned-shortcut se trasladará a la carpeta de destino.
-- Si estaba en la raíz del App Drawer, se eliminará de esa ubicación.
-- Si estaba en otra carpeta, se eliminará de la carpeta de origen.
-
-No se aplicará el comportamiento de ocultar utilizado para las aplicaciones normales.
+No se aplicará el comportamiento de ocultar utilizado para las aplicaciones normales (la lista de apps ocultas por el usuario).
 
 ### 5.3. Carpetas
 
@@ -168,8 +148,8 @@ Al seleccionarla:
 
 El comportamiento posterior dependerá del tipo de elemento:
 
-- Aplicación: se aplicará la lógica de `allowDuplicateItems`.
-- Pinned-shortcut: se aplicará la lógica de `allowDuplicateItems`.
+- Aplicación: se añadirá a la nueva carpeta sin retirarla de las demás.
+- Pinned-shortcut: se añadirá a la nueva carpeta sin retirarlo de las demás.
 - Carpeta: se moverá a la nueva carpeta.
 
 ### 6.1. Nombres duplicados
@@ -305,12 +285,14 @@ Al crear una carpeta se inicializará su contador de referencias teniendo en cue
 
 - Añadir una carpeta al escritorio incrementa su contador.
 - Quitar una carpeta del escritorio decrementa su contador.
+- Reducir el número de huecos visibles del escritorio no quita la asignación: la carpeta de un hueco oculto se conserva y sigue contando.
 
 ### 10.3. Acciones de deslizamiento
 
 - Asignar una carpeta a una acción de deslizamiento incrementa su contador.
 - Sustituir una carpeta por otra actualiza las referencias de ambas.
 - Eliminar una acción que apunta a una carpeta decrementa su contador.
+- Desactivar un gesto no elimina la asignación: la carpeta se conserva y sigue contando.
 
 No deben duplicarse referencias por una misma asignación.
 
@@ -372,24 +354,20 @@ Tipo: boolean.
 
 Valor predeterminado: `false`.
 
-Controla si una aplicación o pinned-shortcut puede conservar su ubicación original cuando se añade a una carpeta.
+Controla únicamente si la raíz del App Drawer sigue mostrando las aplicaciones y los pinned-shortcuts que ya están en alguna carpeta alcanzable desde el cajón (las carpetas de la raíz y sus descendientes). No limita en cuántas carpetas puede estar un elemento.
 
 Cuando vale `false`:
 
-- Las aplicaciones se trasladan a la carpeta de destino.
-- Si una aplicación estaba en la raíz del App Drawer, se oculta de esa ubicación.
-- Si estaba en otra carpeta, se elimina de la carpeta de origen.
-- Los pinned-shortcuts se trasladan a la carpeta de destino.
-- Si un pinned-shortcut estaba en la raíz del App Drawer, se elimina de esa ubicación.
-- Si estaba en otra carpeta, se elimina de la carpeta de origen.
+- La raíz oculta lo que está en alguna carpeta alcanzable desde el cajón.
+- Lo que solo está en carpetas no alcanzables desde el cajón (por ejemplo, una carpeta quitada del cajón que sigue en el escritorio o en un gesto, y sus subcarpetas) vuelve a mostrarse en la raíz. El usuario puede ocultarlo si quiere.
 
 Cuando vale `true`:
 
-- Añadir una aplicación a una carpeta crea una referencia adicional.
-- La aplicación permanece en su ubicación original.
-- Añadir un pinned-shortcut a una carpeta crea una referencia adicional.
-- El pinned-shortcut permanece en su ubicación original.
-- Se permite que estos elementos aparezcan en varias ubicaciones simultáneamente.
+- La raíz muestra también los elementos que están en carpetas.
+
+Al quitar una aplicación o un pinned-shortcut de una carpeta, si no queda en ninguna otra carpeta alcanzable desde el cajón, aparece en la lista de la raíz. Esto vale aunque esté asignado directamente a un hueco del escritorio o a un gesto, o siga dentro de una carpeta que solo está en el escritorio o en un gesto.
+
+En ambos casos, las aplicaciones ocultas por el usuario siguen ocultas en la raíz.
 
 Esta opción no modifica el comportamiento de las carpetas: añadir una carpeta a otra siempre implica moverla, nunca duplicarla.
 
@@ -598,8 +576,7 @@ La funcionalidad se considerará implementada cuando se cumplan los siguientes c
 - Una carpeta creada desde este flujo se crea en la raíz.
 - El selector ofrece «Mover a la raíz» para carpetas anidadas y la mueve a la raíz del App Drawer.
 - Los nombres duplicados dentro de un mismo nivel reutilizan la carpeta existente.
-- Añadir aplicaciones respeta `allowDuplicateItems`.
-- Añadir pinned-shortcuts respeta `allowDuplicateItems`.
+- Añadir aplicaciones o pinned-shortcuts a una carpeta no los retira de otras carpetas.
 - Añadir carpetas siempre las mueve y conserva su identificador y contenido.
 - No se producen ciclos.
 - La búsqueda abarca el nivel actual y todas sus subcarpetas, incluidos los nombres de subcarpeta.
@@ -608,9 +585,10 @@ La funcionalidad se considerará implementada cuando se cumplan los siguientes c
 ### 16.3. Configuración
 
 - `allowDuplicateItems` existe y su valor predeterminado es `false`.
-- Con `allowDuplicateItems = false`, las aplicaciones se ocultan de la raíz o se eliminan de la carpeta de origen al trasladarlas.
-- Con `allowDuplicateItems = false`, los pinned-shortcuts se eliminan de la raíz o de la carpeta de origen al trasladarlos.
-- Con `allowDuplicateItems = true`, las aplicaciones y los pinned-shortcuts conservan su ubicación original al añadirse a otra carpeta.
+- Con `allowDuplicateItems = false`, la raíz oculta solo lo que está en carpetas alcanzables desde el cajón.
+- Con `allowDuplicateItems = true`, la raíz muestra también lo que está en carpetas.
+- El valor de `allowDuplicateItems` no cambia en cuántas carpetas puede estar un elemento.
+- Al quitar un elemento de su última carpeta alcanzable desde el cajón vuelve a la raíz, aunque esté asignado al escritorio o a un gesto, o siga en una carpeta que solo está allí.
 - `showFoldersFirst` existe y su valor predeterminado es `true`.
 - Con `showFoldersFirst = true`, las carpetas aparecen antes que aplicaciones y pinned-shortcuts.
 - Con `showFoldersFirst = false`, todos los elementos se ordenan conjuntamente.
@@ -654,9 +632,9 @@ Además de las pruebas necesarias para los criterios de aceptación, se recomien
 1. Crear varias carpetas en la raíz.
 2. Crear carpetas con el mismo nombre en niveles diferentes.
 3. Intentar crear una carpeta con un nombre ya existente en el mismo nivel.
-4. Añadir una aplicación a una carpeta con `allowDuplicateItems = false`.
-5. Añadir una aplicación a una carpeta con `allowDuplicateItems = true`.
-6. Añadir un pinned-shortcut a una carpeta con ambos valores de configuración.
+4. Añadir una aplicación a varias carpetas y quitarla de una en una.
+5. Quitar del cajón una carpeta que sigue en el escritorio y comprobar la raíz con ambos valores de `allowDuplicateItems`.
+6. Añadir un pinned-shortcut a varias carpetas.
 7. Mover una carpeta que contiene otras carpetas.
 8. Intentar mover una carpeta dentro de sí misma.
 9. Intentar mover una carpeta dentro de una de sus descendientes.
@@ -734,7 +712,9 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
 
 ## Diferencias o decisiones de producto
 
-- `allowDuplicateItems`: valor por defecto `false`.
+- `allowDuplicateItems`: valor por defecto `false`. Solo controla la visibilidad en la raíz (MOD-019,
+  MOD-020); un elemento puede estar en cualquier número de carpetas.
+- Las referencias de huecos ocultos y de gestos desactivados siguen contando (MOD-019).
 - `showFoldersFirst`: en este fork el valor por defecto es `false` (orden mixto). La especificación
   proponía `true`.
 - El título dentro de una carpeta muestra solo el nombre de la carpeta actual, no la ruta.
@@ -778,10 +758,11 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
 
 ## Pruebas
 
-- 72 pruebas unitarias (0 fallos, 0 errores), incluidas las de recorrido de subárboles para la
+- 88 pruebas unitarias (0 fallos, 0 errores; 2026-12-31), incluidas las de recorrido de subárboles para la
   búsqueda, serialización del backup y las incorporadas desde upstream (`CalculatorTest`,
   `DrawerSearchTest`, `AppSearchMatcherTest`, `LauncherThemeTest`).
-- `assembleDebug` correcto en la sincronización con `abef86a` (2026-12-30).
+- `assembleDebug` correcto tras MOD-019 y MOD-020 (2026-12-31).
+- Pendiente la validación manual de MOD-019 y MOD-020.
 - Pruebas manuales de creación, selección, anidamiento, renombrado, retirada, escritorio, swipe,
   persistencia y navegación.
 - Pendiente una pasada completa de aceptación tras la sincronización con `abef86a` (búsqueda

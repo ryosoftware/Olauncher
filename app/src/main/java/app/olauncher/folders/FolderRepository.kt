@@ -10,8 +10,10 @@ import app.olauncher.data.Prefs
  * no necesita modificar [Prefs] ni migrar datos: si las claves no existen, no hay carpetas.
  *
  * Las referencias de escritorio y deslizamiento no se guardan duplicadas: se reconstruyen a partir
- * de los huecos reales de [Prefs] en cada carga. Así, asignar, sustituir, desactivar o desinstalar
- * un elemento en esos huecos actualiza el contador de referencias sin tocar el código original.
+ * de los huecos reales de [Prefs] en cada carga. Así, asignar, sustituir o desinstalar un elemento
+ * en esos huecos actualiza el contador de referencias sin tocar el código original. Ocultar huecos
+ * (`homeAppsNum`) o desactivar un gesto no cambia el contador: la asignación se conserva y sigue
+ * contando, por lo que se recorren siempre todos los huecos y ambos gestos.
  */
 class FolderRepository(context: Context) {
 
@@ -71,7 +73,7 @@ class FolderRepository(context: Context) {
     fun createRootFolderAndAddItem(name: String, itemId: String): FolderStore.AddResult = edit { store ->
         val existing = store.findFolderByName(parentId = null, name = name)
         val folderId = existing ?: store.createFolder(name)
-        val result = store.addItem(folderId, itemId, allowDuplicateItems)
+        val result = store.addToFolder(folderId, itemId)
         if (existing == null && result != FolderStore.AddResult.ADDED) {
             store.removeExternalRef(FolderStore.LOCATION_DRAWER, folderId)
         }
@@ -114,13 +116,11 @@ class FolderRepository(context: Context) {
     fun containsItem(itemId: String): Boolean = load().containsItem(itemId)
 
     /**
-     * Añade [itemId] a [folderId]. Con `allowDuplicateItems = false`, las aplicaciones y los
-     * pinned-shortcuts se retiran de cualquier otra carpeta antes de añadirse. Las carpetas siempre
-     * se mueven, nunca se duplican.
+     * Añade [itemId] a [folderId]. Las aplicaciones y los pinned-shortcuts conservan sus otras
+     * carpetas, sin límite. Las carpetas siempre se mueven, nunca se duplican.
      */
-    fun addItemToFolder(folderId: String, itemId: String): FolderStore.AddResult = edit { store ->
-        store.addItem(folderId, itemId, allowDuplicateItems)
-    }
+    fun addItemToFolder(folderId: String, itemId: String): FolderStore.AddResult =
+        edit { it.addToFolder(folderId, itemId) }
 
     fun removeItemFromFolder(folderId: String, itemId: String): Boolean =
         edit { it.removeFromFolder(folderId, itemId) }
@@ -152,7 +152,6 @@ class FolderRepository(context: Context) {
         store.removeExternalRefsWhere { it.location != FolderStore.LOCATION_DRAWER }
 
         for (index in 1..MAX_HOME_SLOTS) {
-            if (index > prefs.homeAppsNum) break
             val marker = prefs.getAppPackage(index)
             if (!isFolderMarker(marker)) continue
             val name = store.folderName(marker)
@@ -164,25 +163,21 @@ class FolderRepository(context: Context) {
             }
         }
 
-        if (prefs.swipeLeftEnabled) {
-            reconcileSwipe(
-                store = store,
-                marker = prefs.appPackageSwipeLeft,
-                currentName = prefs.appNameSwipeLeft,
-                setter = { name -> prefs.appNameSwipeLeft = name },
-                clear = { prefs.appPackageSwipeLeft = ""; prefs.appNameSwipeLeft = "" },
-            )?.let { store.addExternalRef(FolderStore.LOCATION_SWIPE_LEFT, it) }
-        }
+        reconcileSwipe(
+            store = store,
+            marker = prefs.appPackageSwipeLeft,
+            currentName = prefs.appNameSwipeLeft,
+            setter = { name -> prefs.appNameSwipeLeft = name },
+            clear = { prefs.appPackageSwipeLeft = ""; prefs.appNameSwipeLeft = "" },
+        )?.let { store.addExternalRef(FolderStore.LOCATION_SWIPE_LEFT, it) }
 
-        if (prefs.swipeRightEnabled) {
-            reconcileSwipe(
-                store = store,
-                marker = prefs.appPackageSwipeRight,
-                currentName = prefs.appNameSwipeRight,
-                setter = { name -> prefs.appNameSwipeRight = name },
-                clear = { prefs.appPackageSwipeRight = ""; prefs.appNameSwipeRight = "" },
-            )?.let { store.addExternalRef(FolderStore.LOCATION_SWIPE_RIGHT, it) }
-        }
+        reconcileSwipe(
+            store = store,
+            marker = prefs.appPackageSwipeRight,
+            currentName = prefs.appNameSwipeRight,
+            setter = { name -> prefs.appNameSwipeRight = name },
+            clear = { prefs.appPackageSwipeRight = ""; prefs.appNameSwipeRight = "" },
+        )?.let { store.addExternalRef(FolderStore.LOCATION_SWIPE_RIGHT, it) }
 
         store.collectGarbage()
     }
@@ -206,19 +201,14 @@ class FolderRepository(context: Context) {
 
     private fun syncSlotNames(store: FolderStore) {
         for (index in 1..MAX_HOME_SLOTS) {
-            if (index > prefs.homeAppsNum) break
             val marker = prefs.getAppPackage(index)
             if (!isFolderMarker(marker)) continue
             store.folderName(marker)?.let { setHomeSlotName(index, it) }
         }
-        if (prefs.swipeLeftEnabled) {
-            val marker = prefs.appPackageSwipeLeft
-            if (isFolderMarker(marker)) store.folderName(marker)?.let { prefs.appNameSwipeLeft = it }
-        }
-        if (prefs.swipeRightEnabled) {
-            val marker = prefs.appPackageSwipeRight
-            if (isFolderMarker(marker)) store.folderName(marker)?.let { prefs.appNameSwipeRight = it }
-        }
+        val left = prefs.appPackageSwipeLeft
+        if (isFolderMarker(left)) store.folderName(left)?.let { prefs.appNameSwipeLeft = it }
+        val right = prefs.appPackageSwipeRight
+        if (isFolderMarker(right)) store.folderName(right)?.let { prefs.appNameSwipeRight = it }
     }
 
     private fun save(store: FolderStore) {
