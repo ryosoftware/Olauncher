@@ -72,6 +72,8 @@ Cada modificación debe reflejarse en `FORK_MAINTENANCE.md`, incluyendo:
 - Dependencias con otras modificaciones.
 - Pruebas necesarias.
 
+Si el cambio añade una funcionalidad o altera algo que describe el `README.md` de la raíz del repositorio, actualiza también ese archivo en el mismo cambio. El README describe para los usuarios, en inglés, las diferencias respecto a Olauncher original; no incluyas en él detalles internos ni correcciones que solo recuperan el comportamiento original.
+
 Si se descubre que la documentación está desactualizada, corrígela.
 
 ## Reproducibilidad
