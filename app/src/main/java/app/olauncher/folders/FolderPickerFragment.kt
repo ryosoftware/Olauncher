@@ -11,6 +11,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import app.olauncher.R
 import app.olauncher.databinding.FragmentAppDrawerBinding
+import app.olauncher.helper.OlDialog
 import app.olauncher.helper.appLabelMatches
 import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.showToast
@@ -31,6 +32,7 @@ class FolderPickerFragment : BaseFragment() {
     private var currentFolderId: String? = null
     private var showMoveToRoot = false
     private var destinations: List<FolderDestination> = emptyList()
+    private var dialog: OlDialog? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -135,7 +137,7 @@ class FolderPickerFragment : BaseFragment() {
 
     private fun showNewFolderDialog() {
         val fromFolderId = folderToLeave()
-        showFolderNameDialog(requireContext()) { name ->
+        dialog = showFolderNameDialog(requireContext()) { name ->
             handleResult(repository.createRootFolderAndAddItem(name, itemId, fromFolderId))
         }
     }
@@ -166,6 +168,8 @@ class FolderPickerFragment : BaseFragment() {
     }
 
     override fun onDestroyView() {
+        dialog?.dismiss()
+        dialog = null
         super.onDestroyView()
         _binding = null
     }

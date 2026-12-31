@@ -79,9 +79,10 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 | MOD-016 | Rechazar entrada de búsqueda sin coincidencias en el App Drawer | **Retirada** por decisión de producto en la sync con `abef86a` (incompatible con #816, #790, #794 y #802). ID reservado. El permiso `VIBRATE` se conserva para MOD-017/018 | `AppDrawerFragment.kt` (se conserva `VIBRATE` en `AndroidManifest.xml` para otros MODs) | `d8061a3` (retirada en merge pendiente de commit) |
 | MOD-017 | Vibración háptica al abrir el App Drawer con swipe up | Implementada; validación manual pendiente | `helper/Extensions.kt`, `ui/HomeFragment.kt`, `AndroidManifest.xml` | `c828508` |
 | MOD-018 | Vibración háptica sutil al tocar elementos de lista/escritorio | Implementada; validación manual pendiente | `ui/AppDrawerAdapter.kt`, `ui/HomeFragment.kt`, `folders/FolderPickerAdapter.kt` | `0eda2f0`, `f7fe53c` (`EFFECT_TICK`), `0fa8b1b` (fila completa en Home) |
-| MOD-019 | Raíz del cajón según carpetas alcanzables y conservación de carpetas en huecos ocultos o gestos desactivados | Implementada; validación manual pendiente | `folders/FolderDrawerController.kt`, `folders/FolderRepository.kt`, tests | `a0e150c` |
-| MOD-020 | Apps y pinned-shortcuts en un número ilimitado de carpetas | Implementada; validación manual pendiente | `folders/FolderRepository.kt`, `folders/FolderStore.kt`, tests | `a0e150c` |
-| MOD-021 | Casilla «Conservar también en esta carpeta» en el selector (mover o copiar) | Implementada; validación manual pendiente | `folders/FolderPickerFragment.kt`, `folders/FolderRepository.kt`, `res/layout/folder_picker_keep.xml`, `strings_folders.xml`, tests | Pendiente de commit del usuario |
+| MOD-019 | Raíz del cajón según carpetas alcanzables y conservación de carpetas en huecos ocultos o gestos desactivados | Implementada; validada por el usuario | `folders/FolderDrawerController.kt`, `folders/FolderRepository.kt`, tests | `a0e150c` |
+| MOD-020 | Apps y pinned-shortcuts en un número ilimitado de carpetas | Implementada; validada por el usuario | `folders/FolderRepository.kt`, `folders/FolderStore.kt`, tests | `a0e150c` |
+| MOD-021 | Casilla «Conservar también en esta carpeta» en el selector (mover o copiar) | Implementada; validada por el usuario | `folders/FolderPickerFragment.kt`, `folders/FolderRepository.kt`, `res/layout/folder_picker_keep.xml`, `strings_folders.xml`, tests | `79c48e4` |
+| MOD-022 | Cerrar el diálogo «Nueva carpeta» al destruirse el selector | Implementada; validación manual pendiente | `folders/FolderPickerFragment.kt`, `folders/FolderDialogs.kt` | Pendiente de commit del usuario |
 
 ### Detalles relevantes
 
@@ -112,6 +113,7 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 - **MOD-019:** dos correcciones. (1) Con `allowDuplicateItems = false`, `FolderDrawerController.rootItems` oculta solo lo que está en carpetas alcanzables desde el cajón (`FolderStore.subtreeItemIds(null)`, calculado una vez por lista), no en cualquier carpeta; al quitar una carpeta del cajón, sus apps y las de sus subcarpetas vuelven a la lista aunque siga en el escritorio o en un gesto. Las apps ocultas por el usuario siguen ocultas. (2) `FolderRepository.reconcileExternalRefs` y `syncSlotNames` recorren siempre los 8 huecos y ambos gestos, aunque `homeAppsNum` sea menor o el gesto esté desactivado; antes esas carpetas quedaban a cero referencias y se borraban en la siguiente edición.
 - **MOD-020:** decisión de producto. Añadir una app o un pinned-shortcut a una carpeta (también creando una nueva desde el selector) ya no lo retira de las demás, con cualquier valor de `allowDuplicateItems`, que pasa a controlar solo la visibilidad en la raíz (MOD-019). `FolderRepository` usa `FolderStore.addToFolder`; se eliminan `FolderStore.addItem` y `removeItemFromAllFolders`, que quedaban sin uso, junto con sus tres pruebas. Las carpetas no cambian: un único padre y añadirlas a otra siempre las mueve. No hay migración de datos (los elementos movidos antes siguen donde están).
 - **MOD-021:** matiza MOD-020. Si el selector se abre desde una carpeta que contiene directamente la app o el pinned-shortcut, muestra una casilla marcada por defecto y no persistida; desmarcada, el elemento se mueve. `addItemToFolder` y `createRootFolderAndAddItem` aceptan `fromFolderId` opcional y quitan del origen en la misma escritura tras `ADDED` o `ALREADY_PRESENT`, si el destino es otro. La casilla (`folder_picker_keep.xml`) se inserta por código bajo `folderPath` para no editar `fragment_app_drawer.xml`, compartido con upstream. No cambia `FolderStore`.
+- **MOD-022:** al pulsar Inicio con el diálogo abierto, `MainActivity` vuelve a Home y destruye el selector, pero el diálogo seguía visible y confirmar usaba un fragmento ya desvinculado. `showFolderNameDialog` devuelve el diálogo y `FolderPickerFragment` lo cierra en `onDestroyView`, como `SettingsFragment` con los suyos. El nombre a medio escribir se descarta.
 
 ## 6. Arquitectura y decisiones de implementación
 
@@ -242,14 +244,14 @@ Resultados reales (2026-12-31, tras MOD-019 y MOD-020):
 - `testDebugUnitTest`: **88 tests, 0 fallos, 0 errores, 0 omitidos** (72 anteriores, menos 3 de la política de duplicados retirada, más 19 nuevos: 14 en `FolderReferencesTest` y 5 en `FolderMembershipTest`).
 - Con el código anterior, 14 de los 19 tests nuevos fallaban. Los otros 5 son guardas de comportamiento que no cambia: ocultación en la raíz de lo que está en carpetas del cajón, borrado al sustituir la última referencia, movimiento de carpetas y vuelta a la raíz de una app o shortcut asignado directamente al escritorio y a un gesto.
 - `lintDebug` y `assembleRelease`: no ejecutados.
-- Pendiente de validación manual: (a) quitar del cajón una carpeta que sigue en el escritorio y comprobar que sus apps vuelven a la lista y a la búsqueda; (b) reducir los huecos del escritorio y desactivar cada gesto, editar otra carpeta, restaurar y comprobar que la carpeta sigue; (c) añadir una app y un shortcut a varias carpetas, desde el selector y creando carpeta nueva.
+- Validado por el usuario en dispositivo (2026-12-31).
 
 Resultados reales (2026-12-31, tras MOD-021):
 
 - `gradle testDebugUnitTest assembleDebug --console=plain` (Gradle 8.11.1, JDK 21, en una copia del árbol de trabajo): **BUILD SUCCESSFUL**.
 - `testDebugUnitTest`: **94 tests, 0 fallos, 0 errores, 0 omitidos** (88 anteriores más 6 en `FolderMembershipTest`).
 - `lintDebug`: 31 errores y 112 avisos, las mismas cifras ya registradas; sigue fallando por los errores de upstream. `assembleRelease`: no ejecutado.
-- Pendiente de validación manual (sin dispositivo, la interfaz no se ha visto): aspecto de la casilla en vertical y horizontal y con distintos temas; que solo aparezca en los casos previstos; mover y copiar a una carpeta existente y a una nueva; giro de pantalla con el selector abierto.
+- Validado por el usuario en dispositivo (2026-12-31).
 
 Pruebas manuales realizadas durante el desarrollo:
 
@@ -321,7 +323,8 @@ Cualquier agente que trabaje en este repositorio debe:
 | 2026-12-30 | Sincronización con `upstream/master` (`abef86a`): calculadora #816, Private Space #790, `DrawerSearch` #802, ocultar sin duplicados #794, a11y #808, Menu key #472, intent #712, etc., conservando carpetas, backup y MOD-017/018 | Infraestructura / Carpetas / Backup | Pendiente de commit del usuario (`git add` + commit de merge) |
 | 2026-12-31 | Raíz del cajón según carpetas alcanzables; las carpetas en huecos ocultos o gestos desactivados se conservan (MOD-019) | Carpetas | `a0e150c` |
 | 2026-12-31 | Apps y pinned-shortcuts en un número ilimitado de carpetas (MOD-020) | Carpetas | `a0e150c` |
-| 2026-12-31 | Casilla «Conservar también en esta carpeta» en el selector (MOD-021) | Carpetas | Pendiente de commit del usuario |
+| 2026-12-31 | Casilla «Conservar también en esta carpeta» en el selector (MOD-021) | Carpetas | `79c48e4` |
+| 2026-12-31 | Cerrar el diálogo «Nueva carpeta» al destruirse el selector (MOD-022) | Carpetas | Pendiente de commit del usuario |
 
 ## 11. Problemas conocidos y deuda técnica
 

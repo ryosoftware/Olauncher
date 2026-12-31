@@ -11,12 +11,15 @@ import app.olauncher.helper.OlDialog
 import app.olauncher.helper.showKeyboard
 import app.olauncher.helper.showToast
 
-/** Diálogo para pedir el nombre de una carpeta. No se cierra con un nombre vacío. */
+/**
+ * Diálogo para pedir el nombre de una carpeta. No se cierra con un nombre vacío. Quien lo muestra
+ * debe cerrarlo al destruir su vista.
+ */
 fun showFolderNameDialog(
     context: Context,
     initialName: String = "",
     onConfirm: (name: String) -> Unit,
-) {
+): OlDialog {
     val dialog = OlDialog(context)
     val binding = DialogBaseBinding.inflate(LayoutInflater.from(dialog.context))
     binding.tvTitle.setText(R.string.new_folder)
@@ -53,4 +56,5 @@ fun showFolderNameDialog(
     dialog.showRespectingStatusBar()
     editText.requestFocus()
     editText.showKeyboard()
+    return dialog
 }

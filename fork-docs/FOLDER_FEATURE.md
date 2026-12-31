@@ -781,7 +781,7 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
   búsqueda, serialización del backup y las incorporadas desde upstream (`CalculatorTest`,
   `DrawerSearchTest`, `AppSearchMatcherTest`, `LauncherThemeTest`).
 - `assembleDebug` correcto tras MOD-019, MOD-020 y MOD-021 (2026-12-31).
-- Pendiente la validación manual de MOD-019, MOD-020 y MOD-021.
+- MOD-019, MOD-020 y MOD-021 validadas por el usuario en dispositivo (2026-12-31). Pendiente la de MOD-022.
 - Pruebas manuales de creación, selección, anidamiento, renombrado, retirada, escritorio, swipe,
   persistencia y navegación.
 - Pendiente una pasada completa de aceptación tras la sincronización con `abef86a` (búsqueda
