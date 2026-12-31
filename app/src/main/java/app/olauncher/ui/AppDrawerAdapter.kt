@@ -28,7 +28,6 @@ import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isSystemApp
 import app.olauncher.helper.matchesPrivateSpaceLabel
 import app.olauncher.helper.vibrateTap
-import java.util.concurrent.atomic.AtomicInteger
 
 class AppDrawerAdapter(
     private var flag: Int,
@@ -75,7 +74,6 @@ class AppDrawerAdapter(
     private var privateUnlockOffered = false
     private val appFilter = createAppFilter()
     private val myUserHandle = android.os.Process.myUserHandle()
-    private val listVersion = AtomicInteger(0)
     private val pendingCommitCallbacks = ArrayDeque<Runnable>()
 
     @Volatile
@@ -192,7 +190,6 @@ class AppDrawerAdapter(
     private class Matches(
         val source: List<AppModel>,
         val corpus: List<AppModel>?,
-        val version: Int,
         val rows: List<AppModel>,
     )
 
@@ -202,7 +199,7 @@ class AppDrawerAdapter(
                 val source = appsList
                 val corpus = searchCorpus
                 return FilterResults().apply {
-                    values = Matches(source, corpus, listVersion.get(), filterRows(source, corpus, charSearch))
+                    values = Matches(source, corpus, filterRows(source, corpus, charSearch))
                 }
             }
 
@@ -211,7 +208,7 @@ class AppDrawerAdapter(
                 val matches = results?.values as? Matches ?: return
                 val query = constraint.toString()
                 if (matches.source !== appsList || matches.corpus !== searchCorpus ||
-                    matches.version != listVersion.get() || query != search.query
+                    query != search.query
                 ) return
                 submitList(matches.rows) {
                     if (matches.source === appsList) {
@@ -254,9 +251,6 @@ class AppDrawerAdapter(
             activityClassName = "",
             user = myUserHandle
         )
-        // La versión se incrementa después de asignar la lista: cualquier filtro posterior ya ve
-        // los elementos nuevos y los anteriores quedan invalidados.
-        listVersion.incrementAndGet()
         appFilter.filter(search.query)
     }
 

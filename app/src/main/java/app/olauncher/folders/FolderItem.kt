@@ -30,6 +30,3 @@ fun itemIdOf(appModel: AppModel): String? = when (appModel) {
     is AppModel.PinnedShortcut -> appModel.identity
     else -> null
 }
-
-/** El marcador de una carpeta coincide con su propio id, que ya lleva el prefijo. */
-fun folderMarker(folderId: String): String = folderId

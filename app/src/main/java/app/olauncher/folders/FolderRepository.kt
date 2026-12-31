@@ -50,8 +50,6 @@ class FolderRepository(context: Context) {
         return result
     }
 
-    fun snapshot(): FolderStore = load()
-
     fun renameFolder(folderId: String, name: String): Boolean = edit { store ->
         val parentId = store.parentOf(folderId)
         val duplicate = store.findFolderByName(parentId, name)
@@ -60,11 +58,6 @@ class FolderRepository(context: Context) {
     }
 
     fun createFolder(name: String): String = edit { it.createFolder(name) }
-
-    /** Devuelve la carpeta de la raíz con ese nombre o la crea si no existe. */
-    fun findOrCreateRootFolder(name: String): String = edit { store ->
-        store.findFolderByName(parentId = null, name = name) ?: store.createFolder(name)
-    }
 
     /**
      * Crea una carpeta en la raíz (o reutiliza la existente con ese nombre) y añade el elemento en
@@ -88,8 +81,6 @@ class FolderRepository(context: Context) {
     fun folderExists(folderId: String): Boolean = load().isFolderId(folderId)
 
     fun folderName(folderId: String): String? = load().folderName(folderId)
-
-    fun folderPath(folderId: String): String? = load().path(folderId)
 
     fun rootFolderIds(): List<String> = load().rootFolderIds()
 
@@ -117,8 +108,6 @@ class FolderRepository(context: Context) {
     fun childrenOf(folderId: String): List<String> = load().childrenOf(folderId)
 
     fun containingFolders(itemId: String): List<String> = load().containingFolders(itemId)
-
-    fun containsItem(itemId: String): Boolean = load().containsItem(itemId)
 
     /**
      * Añade [itemId] a [folderId]. Las aplicaciones y los pinned-shortcuts conservan sus otras

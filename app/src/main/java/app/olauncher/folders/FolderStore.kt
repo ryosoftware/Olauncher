@@ -112,10 +112,6 @@ class FolderStore(snapshot: Snapshot = Snapshot()) {
     fun containingFolders(itemId: String): List<String> =
         folders.values.filter { itemId in it.children }.map { it.id }
 
-    /** `true` si [itemId] está dentro de alguna carpeta. */
-    fun containsItem(itemId: String): Boolean =
-        folders.values.any { itemId in it.children }
-
     /**
      * Número real de ubicaciones que apuntan a la carpeta: padre existente (1) más referencias
      * externas (raíz del App Drawer, escritorio, deslizamiento). No se almacena.

@@ -49,7 +49,6 @@ class FolderStoreTest {
         assertEquals(FolderStore.AddResult.ADDED, store.addToFolder(f1, appA))
         assertEquals(FolderStore.AddResult.ADDED, store.addToFolder(f2, appA))
         assertEquals(setOf(f1, f2), store.containingFolders(appA).toSet())
-        assertTrue(store.containsItem(appA))
 
         assertEquals(FolderStore.AddResult.ALREADY_PRESENT, store.addToFolder(f1, appA))
         assertEquals(listOf(appA), store.childrenOf(f1))

@@ -110,7 +110,7 @@ fun Context.openSearch(query: String? = null) {
     startActivity(intent)
 }
 
-fun Context.vibrateTap(durationMs: Long = 15L, useTick: Boolean = true) {
+fun Context.vibrateTap() {
     try {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val manager = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
@@ -121,7 +121,7 @@ fun Context.vibrateTap(durationMs: Long = 15L, useTick: Boolean = true) {
         } ?: return
         if (!vibrator.hasVibrator()) return
 
-        if (useTick && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {
                 vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
                 return
@@ -130,10 +130,10 @@ fun Context.vibrateTap(durationMs: Long = 15L, useTick: Boolean = true) {
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            vibrator.vibrate(VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE))
+            vibrator.vibrate(VibrationEffect.createOneShot(15L, VibrationEffect.DEFAULT_AMPLITUDE))
         } else {
             @Suppress("DEPRECATION")
-            vibrator.vibrate(durationMs)
+            vibrator.vibrate(15L)
         }
     } catch (_: Exception) {
     }

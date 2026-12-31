@@ -73,11 +73,6 @@ class FolderDrawerController(context: Context) {
         return true
     }
 
-    fun reset() {
-        stack.clear()
-        openedExternally = false
-    }
-
     /**
      * Reabre la ruta hasta [folderId], p. ej. al volver del selector de carpetas. Si el cajón se abrió
      * desde Inicio o un gesto, la ruta empieza en la carpeta de origen; si no, en la raíz.
@@ -97,18 +92,6 @@ class FolderDrawerController(context: Context) {
     /** `true` si al retirar la referencia actual la carpeta se eliminará definitivamente. */
     fun folderWillBeDeleted(folderId: String): Boolean =
         store.isFolderId(folderId) && store.referenceCount(folderId) <= 1
-
-    fun addItemToFolder(folderId: String, itemId: String): FolderStore.AddResult {
-        val result = repository.addItemToFolder(folderId, itemId)
-        reload()
-        return result
-    }
-
-    fun createRootFolderAndAdd(name: String, itemId: String): FolderStore.AddResult {
-        val result = repository.createRootFolderAndAddItem(name, itemId)
-        reload()
-        return result
-    }
 
     fun renameFolder(folderId: String, name: String): Boolean {
         val result = repository.renameFolder(folderId, name)
