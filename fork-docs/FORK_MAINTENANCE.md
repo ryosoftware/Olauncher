@@ -82,7 +82,8 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 | MOD-019 | Raíz del cajón según carpetas alcanzables y conservación de carpetas en huecos ocultos o gestos desactivados | Implementada; validada por el usuario | `folders/FolderDrawerController.kt`, `folders/FolderRepository.kt`, tests | `a0e150c` |
 | MOD-020 | Apps y pinned-shortcuts en un número ilimitado de carpetas | Implementada; validada por el usuario | `folders/FolderRepository.kt`, `folders/FolderStore.kt`, tests | `a0e150c` |
 | MOD-021 | Casilla «Conservar también en esta carpeta» en el selector (mover o copiar) | Implementada; validada por el usuario | `folders/FolderPickerFragment.kt`, `folders/FolderRepository.kt`, `res/layout/folder_picker_keep.xml`, `strings_folders.xml`, tests | `79c48e4` |
-| MOD-022 | Cerrar el diálogo «Nueva carpeta» al destruirse el selector | Implementada; validación manual pendiente | `folders/FolderPickerFragment.kt`, `folders/FolderDialogs.kt` | Pendiente de commit del usuario |
+| MOD-022 | Cerrar el diálogo «Nueva carpeta» al destruirse el selector | Implementada; validación manual pendiente | `folders/FolderPickerFragment.kt`, `folders/FolderDialogs.kt` | `3bf218f` |
+| MOD-023 | Datos de carpetas ilegibles: no vaciar huecos ni gestos y conservar una copia | Implementada; validación manual pendiente | `folders/FolderRepository.kt`, `ui/HomeFragment.kt`, tests | Pendiente de commit del usuario |
 
 ### Detalles relevantes
 
@@ -114,6 +115,7 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 - **MOD-020:** decisión de producto. Añadir una app o un pinned-shortcut a una carpeta (también creando una nueva desde el selector) ya no lo retira de las demás, con cualquier valor de `allowDuplicateItems`, que pasa a controlar solo la visibilidad en la raíz (MOD-019). `FolderRepository` usa `FolderStore.addToFolder`; se eliminan `FolderStore.addItem` y `removeItemFromAllFolders`, que quedaban sin uso, junto con sus tres pruebas. Las carpetas no cambian: un único padre y añadirlas a otra siempre las mueve. No hay migración de datos (los elementos movidos antes siguen donde están).
 - **MOD-021:** matiza MOD-020. Si el selector se abre desde una carpeta que contiene directamente la app o el pinned-shortcut, muestra una casilla marcada por defecto y no persistida; desmarcada, el elemento se mueve. `addItemToFolder` y `createRootFolderAndAddItem` aceptan `fromFolderId` opcional y quitan del origen en la misma escritura tras `ADDED` o `ALREADY_PRESENT`, si el destino es otro. La casilla (`folder_picker_keep.xml`) se inserta por código bajo `folderPath` para no editar `fragment_app_drawer.xml`, compartido con upstream. No cambia `FolderStore`.
 - **MOD-022:** al pulsar Inicio con el diálogo abierto, `MainActivity` vuelve a Home y destruye el selector, pero el diálogo seguía visible y confirmar usaba un fragmento ya desvinculado. `showFolderNameDialog` devuelve el diálogo y `FolderPickerFragment` lo cierra en `onDestroyView`, como `SettingsFragment` con los suyos. El nombre a medio escribir se descarta.
+- **MOD-023:** con `FOLDERS_DATA` dañado o de otra versión, `reconcileExternalRefs` y `HomeFragment` vaciaban los huecos y gestos con carpeta, y la siguiente edición sobrescribía los datos. Ahora no se vacían: el hueco se muestra vacío y se recupera si los datos vuelven a ser legibles. Antes de sobrescribir un texto que no se lee por completo (`serialize(deserialize(texto)) != texto`), `save` lo copia en `FOLDERS_DATA_UNREADABLE`; solo se guarda la última copia y se recupera a mano (va incluida en el backup de ajustes). En `HomeFragment` solo cambia el bloque de carpetas del fork dentro de `setHomeAppText`.
 
 ## 6. Arquitectura y decisiones de implementación
 
@@ -137,7 +139,7 @@ Comprobado con `git diff 2606973..HEAD` y el árbol de trabajo.
 | Archivo | Funcionalidad | Motivo | Riesgo de conflicto |
 |---|---|---|---|
 | `app/src/main/java/app/olauncher/folders/` (10 archivos) | Carpetas | Lógica nueva aislada | Bajo |
-| `app/src/test/java/app/olauncher/folders/` (5 archivos) | Carpetas | Pruebas del modelo, del repositorio y de la raíz del cajón (MOD-019, MOD-020); `FakeContext.kt` aporta las preferencias en memoria | Bajo |
+| `app/src/test/java/app/olauncher/folders/` (6 archivos) | Carpetas | Pruebas del modelo, del repositorio y de la raíz del cajón (MOD-019, MOD-020, MOD-023); `FakeContext.kt` aporta las preferencias en memoria | Bajo |
 | `app/src/test/java/android/os/` (`Process.java`, `UserHandle.java`) | Carpetas | Dobles mínimos para ejecutar en JVM las pruebas de MOD-019 y MOD-020 | Bajo |
 | `app/src/main/java/app/olauncher/backup/` (2 archivos) | Backup/restore | Núcleo JSON y controlador de UI aislados | Bajo |
 | `app/src/test/java/app/olauncher/backup/PrefsBackupTest.kt` | Backup/restore | Pruebas de serialización | Bajo |
@@ -253,6 +255,13 @@ Resultados reales (2026-12-31, tras MOD-021):
 - `lintDebug`: 31 errores y 112 avisos, las mismas cifras ya registradas; sigue fallando por los errores de upstream. `assembleRelease`: no ejecutado.
 - Validado por el usuario en dispositivo (2026-12-31).
 
+Resultados reales (2026-12-31, tras MOD-023):
+
+- `gradle testDebugUnitTest assembleDebug --console=plain` (Gradle 8.11.1, JDK 21, en una copia del árbol de trabajo): **BUILD SUCCESSFUL**.
+- `testDebugUnitTest`: **98 tests, 0 fallos, 0 errores, 0 omitidos** (4 nuevos en `FolderUnreadableDataTest`; 3 fallaban con el código anterior).
+- `lintDebug` y `assembleRelease`: no ejecutados.
+- Pendiente de validación manual: carpetas en el escritorio y en gestos siguen mostrándose y abriéndose igual. Los datos ilegibles solo se han probado en JVM.
+
 Pruebas manuales realizadas durante el desarrollo:
 
 - Crear, abrir, anidar, renombrar y quitar carpetas.
@@ -324,7 +333,8 @@ Cualquier agente que trabaje en este repositorio debe:
 | 2026-12-31 | Raíz del cajón según carpetas alcanzables; las carpetas en huecos ocultos o gestos desactivados se conservan (MOD-019) | Carpetas | `a0e150c` |
 | 2026-12-31 | Apps y pinned-shortcuts en un número ilimitado de carpetas (MOD-020) | Carpetas | `a0e150c` |
 | 2026-12-31 | Casilla «Conservar también en esta carpeta» en el selector (MOD-021) | Carpetas | `79c48e4` |
-| 2026-12-31 | Cerrar el diálogo «Nueva carpeta» al destruirse el selector (MOD-022) | Carpetas | Pendiente de commit del usuario |
+| 2026-12-31 | Cerrar el diálogo «Nueva carpeta» al destruirse el selector (MOD-022) | Carpetas | `3bf218f` |
+| 2026-12-31 | Datos de carpetas ilegibles: no vaciar huecos ni gestos y conservar una copia (MOD-023) | Carpetas | Pendiente de commit del usuario |
 
 ## 11. Problemas conocidos y deuda técnica
 

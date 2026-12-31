@@ -734,6 +734,8 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
 - `allowDuplicateItems`: valor por defecto `false`. Solo controla la visibilidad en la raíz (MOD-019,
   MOD-020); un elemento puede estar en cualquier número de carpetas.
 - Las referencias de huecos ocultos y de gestos desactivados siguen contando (MOD-019).
+- Con datos de carpetas ilegibles no se vacían huecos ni gestos, y se guarda una copia en
+  `FOLDERS_DATA_UNREADABLE` antes de sobrescribirlos (MOD-023).
 - `showFoldersFirst`: en este fork el valor por defecto es `false` (orden mixto). La especificación
   proponía `true`.
 - El título dentro de una carpeta muestra solo el nombre de la carpeta actual, no la ruta.
@@ -777,11 +779,11 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
 
 ## Pruebas
 
-- 94 pruebas unitarias (0 fallos, 0 errores; 2026-12-31), incluidas las de recorrido de subárboles para la
+- 98 pruebas unitarias (0 fallos, 0 errores; 2026-12-31), incluidas las de recorrido de subárboles para la
   búsqueda, serialización del backup y las incorporadas desde upstream (`CalculatorTest`,
   `DrawerSearchTest`, `AppSearchMatcherTest`, `LauncherThemeTest`).
-- `assembleDebug` correcto tras MOD-019, MOD-020 y MOD-021 (2026-12-31).
-- MOD-019, MOD-020 y MOD-021 validadas por el usuario en dispositivo (2026-12-31). Pendiente la de MOD-022.
+- `assembleDebug` correcto tras MOD-019 a MOD-023 (2026-12-31).
+- MOD-019, MOD-020 y MOD-021 validadas por el usuario en dispositivo (2026-12-31). Pendiente la de MOD-022 y MOD-023.
 - Pruebas manuales de creación, selección, anidamiento, renombrado, retirada, escritorio, swipe,
   persistencia y navegación.
 - Pendiente una pasada completa de aceptación tras la sincronización con `abef86a` (búsqueda

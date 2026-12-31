@@ -173,19 +173,19 @@ class FolderRepository(context: Context) {
 
     // ------------------------------------------------------- referencias externas
 
+    /**
+     * Un hueco o gesto que apunta a una carpeta inexistente se ignora, pero no se vacía: una carpeta
+     * asignada nunca se elimina, así que indica datos ilegibles y no una asignación sobrante.
+     */
     private fun reconcileExternalRefs(store: FolderStore) {
         store.removeExternalRefsWhere { it.location != FolderStore.LOCATION_DRAWER }
 
         for (index in 1..MAX_HOME_SLOTS) {
             val marker = prefs.getAppPackage(index)
             if (!isFolderMarker(marker)) continue
-            val name = store.folderName(marker)
-            if (name == null) {
-                clearHomeSlot(index)
-            } else {
-                store.addExternalRef(FolderStore.LOCATION_HOME_PREFIX + index, marker)
-                setHomeSlotName(index, name)
-            }
+            val name = store.folderName(marker) ?: continue
+            store.addExternalRef(FolderStore.LOCATION_HOME_PREFIX + index, marker)
+            setHomeSlotName(index, name)
         }
 
         reconcileSwipe(
@@ -193,7 +193,6 @@ class FolderRepository(context: Context) {
             marker = prefs.appPackageSwipeLeft,
             currentName = prefs.appNameSwipeLeft,
             setter = { name -> prefs.appNameSwipeLeft = name },
-            clear = { prefs.appPackageSwipeLeft = ""; prefs.appNameSwipeLeft = "" },
         )?.let { store.addExternalRef(FolderStore.LOCATION_SWIPE_LEFT, it) }
 
         reconcileSwipe(
@@ -201,7 +200,6 @@ class FolderRepository(context: Context) {
             marker = prefs.appPackageSwipeRight,
             currentName = prefs.appNameSwipeRight,
             setter = { name -> prefs.appNameSwipeRight = name },
-            clear = { prefs.appPackageSwipeRight = ""; prefs.appNameSwipeRight = "" },
         )?.let { store.addExternalRef(FolderStore.LOCATION_SWIPE_RIGHT, it) }
 
         store.collectGarbage()
@@ -212,14 +210,9 @@ class FolderRepository(context: Context) {
         marker: String,
         currentName: String,
         setter: (String) -> Unit,
-        clear: () -> Unit,
     ): String? {
         if (!isFolderMarker(marker)) return null
-        val folderName = store.folderName(marker)
-        if (folderName == null) {
-            clear()
-            return null
-        }
+        val folderName = store.folderName(marker) ?: return null
         if (folderName != currentName) setter(folderName)
         return marker
     }
@@ -236,10 +229,14 @@ class FolderRepository(context: Context) {
         if (isFolderMarker(right)) store.folderName(right)?.let { prefs.appNameSwipeRight = it }
     }
 
+    /** Si los datos guardados no se pueden leer por completo, conserva una copia antes de sustituirlos. */
     private fun save(store: FolderStore) {
-        settings.edit()
-            .putString(KEY_FOLDERS_DATA, FolderStore.serialize(store.snapshot()))
-            .apply()
+        val editor = settings.edit()
+        val stored = settings.getString(KEY_FOLDERS_DATA, "").orEmpty()
+        if (FolderStore.serialize(FolderStore.deserialize(stored)) != stored) {
+            editor.putString(KEY_FOLDERS_DATA_UNREADABLE, stored)
+        }
+        editor.putString(KEY_FOLDERS_DATA, FolderStore.serialize(store.snapshot())).apply()
     }
 
     private fun setHomeSlotName(index: Int, name: String) {
@@ -255,22 +252,10 @@ class FolderRepository(context: Context) {
         }
     }
 
-    private fun clearHomeSlot(index: Int) {
-        when (index) {
-            1 -> { prefs.appName1 = ""; prefs.appPackage1 = "" }
-            2 -> { prefs.appName2 = ""; prefs.appPackage2 = "" }
-            3 -> { prefs.appName3 = ""; prefs.appPackage3 = "" }
-            4 -> { prefs.appName4 = ""; prefs.appPackage4 = "" }
-            5 -> { prefs.appName5 = ""; prefs.appPackage5 = "" }
-            6 -> { prefs.appName6 = ""; prefs.appPackage6 = "" }
-            7 -> { prefs.appName7 = ""; prefs.appPackage7 = "" }
-            8 -> { prefs.appName8 = ""; prefs.appPackage8 = "" }
-        }
-    }
-
     companion object {
         private const val PREFS_FILENAME = "app.olauncher"
         private const val KEY_FOLDERS_DATA = "FOLDERS_DATA"
+        private const val KEY_FOLDERS_DATA_UNREADABLE = "FOLDERS_DATA_UNREADABLE"
         private const val KEY_ALLOW_DUPLICATE_ITEMS = "FOLDERS_ALLOW_DUPLICATE_ITEMS"
         private const val KEY_SHOW_FOLDERS_FIRST = "FOLDERS_SHOW_FOLDERS_FIRST"
         private const val KEY_SHOW_KEYBOARD_IN_FOLDERS = "FOLDERS_SHOW_KEYBOARD_IN_FOLDERS"

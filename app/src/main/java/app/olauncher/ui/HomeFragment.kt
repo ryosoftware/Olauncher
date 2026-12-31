@@ -436,10 +436,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         textView.contentDescription = null
         if (isFolderMarker(packageName)) {
             val name = folderRepository.folderName(packageName)
-            if (name == null) {
-                return showEmptySlot(textView)
-            }
-            textView.text = name
+            // Sin nombre, los datos de carpetas no se pueden leer: no se borra la asignación
+            if (name == null) showEmptySlot(textView) else textView.text = name
             return true
         }
         // Get user handle for the app/shortcut
