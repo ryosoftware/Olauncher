@@ -2,6 +2,7 @@ package app.olauncher
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.WallpaperManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -13,22 +14,25 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.KeyEvent
 import android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+import android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
+import android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.findNavController
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.ActivityMainBinding
-import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hasBeenDays
 import app.olauncher.helper.hasBeenHours
 import app.olauncher.helper.hasBeenMinutes
-import app.olauncher.helper.isDarkThemeOn
 import app.olauncher.helper.isDaySince
 import app.olauncher.helper.isDefaultLauncher
 import app.olauncher.helper.OlDialog
@@ -39,25 +43,25 @@ import app.olauncher.helper.isTablet
 import app.olauncher.helper.openUrl
 import app.olauncher.helper.rateApp
 import app.olauncher.helper.resetLauncherViaFakeActivity
-import app.olauncher.helper.setPlainWallpaper
+import app.olauncher.helper.setPlainWallpaperByTheme
 import app.olauncher.helper.shareApp
 import app.olauncher.helper.showLauncherSelector
 import app.olauncher.helper.showMessageDialog
 import app.olauncher.helper.showToast
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import app.olauncher.helper.usesDarkTheme
 import java.util.Calendar
 
 class MainActivity : AppCompatActivity() {
 
+    private val openDrawerAction = "${BuildConfig.APPLICATION_ID}.action.OPEN_APP_DRAWER"
+    private var openDrawerOnResume = false
     private lateinit var prefs: Prefs
     private lateinit var navController: NavController
     private lateinit var viewModel: MainViewModel
     private lateinit var binding: ActivityMainBinding
-    private var timerJob: Job? = null
-    private var isResumed = false
+    private var darkTheme = false
     private var profileReceiver: BroadcastReceiver? = null
+    private var wallpaperReceiver: BroadcastReceiver? = null
     private var launcherAppsCallback: LauncherApps.Callback? = null
     private var messageDialog: OlDialog? = null
     private var keepScreenOnStop = false
@@ -68,24 +72,39 @@ class MainActivity : AppCompatActivity() {
 //    }
 
     override fun attachBaseContext(context: Context) {
-        val newConfig = Configuration(context.resources.configuration)
-        newConfig.fontScale = Prefs(context).textSizeScale
-        applyOverrideConfiguration(newConfig)
+        // Only override the font scale so Android can still update uiMode and locale.
+        applyOverrideConfiguration(Configuration().apply {
+            fontScale = Prefs(context).textSizeScale
+        })
         super.attachBaseContext(context)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs = Prefs(this)
         if (isEinkDisplay()) prefs.appTheme = AppCompatDelegate.MODE_NIGHT_NO
-        AppCompatDelegate.setDefaultNightMode(prefs.appTheme)
+        // Both palettes are unqualified, so a uiMode change cannot recolor newly inflated views.
+        darkTheme = usesDarkTheme(prefs.appTheme, resources.configuration.uiMode)
+        setTheme(if (darkTheme) R.style.LauncherDark else R.style.LauncherLight)
         super.onCreate(savedInstanceState)
+        // Keep the wallpaper behind the status bar when the IME appears. The drawer
+        // handles keyboard insets itself, including scrolling the rename field into view.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+            window.setSoftInputMode(SOFT_INPUT_STATE_ALWAYS_HIDDEN or SOFT_INPUT_ADJUST_NOTHING)
+        } else {
+            @Suppress("DEPRECATION")
+            window.addFlags(FLAG_LAYOUT_NO_LIMITS or FLAG_TRANSLUCENT_STATUS or FLAG_TRANSLUCENT_NAVIGATION)
+        }
         if (prefs.boldFont) theme.applyStyle(R.style.BoldFontOverlay, true)
         if (isEinkDisplay() || isSystemAnimationsDisabled()) theme.applyStyle(R.style.NoAnimationOverlay, true)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        if (prefs.appTheme == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM && !prefs.dailyWallpaper)
+            matchPlainWallpaperToTheme()
 
         navController = this.findNavController(R.id.nav_host_fragment)
         viewModel = ViewModelProvider(this)[MainViewModel::class.java]
+        openDrawerOnResume = savedInstanceState == null && intent.action == openDrawerAction
 
         val onBackPressedCallback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -109,8 +128,6 @@ class MainActivity : AppCompatActivity() {
         registerShortcutCallback()
         setupOrientation()
 
-        window.addFlags(FLAG_LAYOUT_NO_LIMITS)
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             profileReceiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
@@ -126,15 +143,36 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // Follow System can flip the text against a solid background. Match only our own preset
+    // inside the launcher, without changing the device wallpaper when Android switches modes.
+    private fun matchPlainWallpaperToTheme() {
+        val id = prefs.plainWallpaperId
+        if (id <= 0) return
+        val manager = WallpaperManager.getInstance(this)
+        fun stillUsingPreset() = manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM) == id
+        if (!stillUsingPreset()) return
+
+        binding.root.setBackgroundColor(getColor(if (darkTheme) R.color.black else R.color.white))
+        wallpaperReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (!stillUsingPreset()) binding.root.background = null
+            }
+        }
+        registerReceiver(wallpaperReceiver, IntentFilter(Intent.ACTION_WALLPAPER_CHANGED))
+    }
+
     override fun onStart() {
         super.onStart()
         keepScreenOnStop = false
-        restartLauncherOrCheckTheme()
+        if (!openDrawerOnResume && prefs.launcherRestartTimestamp.hasBeenHours(4)) {
+            prefs.launcherRestartTimestamp = System.currentTimeMillis()
+            cacheDir.deleteRecursively()
+            recreate()
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        isResumed = true
         viewModel.isPrivateSpaceToggling = false
         viewModel.getAppList()
     }
@@ -142,20 +180,24 @@ class MainActivity : AppCompatActivity() {
     private fun registerShortcutCallback() {
         val launcherApps = getSystemService(LauncherApps::class.java)
         launcherAppsCallback = object : LauncherApps.Callback() {
-            override fun onPackageRemoved(packageName: String, user: android.os.UserHandle) = Unit
-            override fun onPackageAdded(packageName: String, user: android.os.UserHandle) = Unit
-            override fun onPackageChanged(packageName: String, user: android.os.UserHandle) = Unit
+            private fun refreshHiddenApps() {
+                if (viewModel.hiddenApps.hasActiveObservers()) viewModel.getHiddenApps()
+            }
+
+            override fun onPackageRemoved(packageName: String, user: android.os.UserHandle) = refreshHiddenApps()
+            override fun onPackageAdded(packageName: String, user: android.os.UserHandle) = refreshHiddenApps()
+            override fun onPackageChanged(packageName: String, user: android.os.UserHandle) = refreshHiddenApps()
             override fun onPackagesAvailable(
                 packageNames: Array<out String>,
                 user: android.os.UserHandle,
                 replacing: Boolean,
-            ) = Unit
+            ) = refreshHiddenApps()
 
             override fun onPackagesUnavailable(
                 packageNames: Array<out String>,
                 user: android.os.UserHandle,
                 replacing: Boolean,
-            ) = Unit
+            ) = refreshHiddenApps()
 
             override fun onShortcutsChanged(
                 packageName: String,
@@ -169,7 +211,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
-        isResumed = false
         if (!keepScreenOnStop) backToHomeScreen()
         super.onStop()
     }
@@ -180,22 +221,50 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onNewIntent(intent: Intent?) {
-        // Home button for recents feature disabled
-        // val alreadyHome = navController.currentDestination?.id == R.id.mainFragment
-        backToHomeScreen()
-        // if (alreadyHome && isResumed && prefs.homeButtonShowRecents)
-        //     viewModel.showRecentApps.call()
         super.onNewIntent(intent)
+        openDrawerOnResume = intent?.action == openDrawerAction && !viewModel.isPrivateSpaceToggling
+        if (!openDrawerOnResume) backToHomeScreen()
+    }
+
+    override fun onResumeFragments() {
+        super.onResumeFragments()
+        if (!openDrawerOnResume) return
+        openDrawerOnResume = false
+        val entry = navController.currentBackStackEntry
+        // A picker or Hidden Apps uses the same destination as the normal drawer.
+        val flag = entry?.arguments?.getInt(Constants.Key.FLAG, Constants.FLAG_LAUNCH_APP)
+            ?: Constants.FLAG_LAUNCH_APP
+        if (entry?.destination?.id == R.id.appListFragment && flag == Constants.FLAG_LAUNCH_APP) return
+        backToHomeScreen()
+        openAppDrawer()
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_MENU && navController.currentDestination?.id == R.id.mainFragment) {
+            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+                viewModel.getAppList()
+                openAppDrawer()
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun openAppDrawer() {
+        if (navController.currentDestination?.id != R.id.mainFragment) return
+        navController.navigate(R.id.action_mainFragment_to_appListFragment)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        AppCompatDelegate.setDefaultNightMode(prefs.appTheme)
-        if (prefs.dailyWallpaper && AppCompatDelegate.getDefaultNightMode() == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) {
-            setPlainWallpaper()
+        val mode = prefs.appTheme
+        if (mode != AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) return
+        if (darkTheme == usesDarkTheme(mode, newConfig.uiMode)) return
+        if (prefs.dailyWallpaper) {
+            setPlainWallpaperByTheme(this, mode)
             viewModel.setWallpaperWorker()
-            recreate()
         }
+        recreate()
     }
 
     private fun initObservers(viewModel: MainViewModel) {
@@ -360,11 +429,6 @@ class MainActivity : AppCompatActivity() {
         keepScreenOnStop = keep
     }
 
-    private fun setPlainWallpaper() {
-        if (this.isDarkThemeOn())
-            setPlainWallpaper(this, android.R.color.black)
-        else setPlainWallpaper(this, android.R.color.white)
-    }
 
     private fun openLauncherChooser(resetFailed: Boolean) {
         if (resetFailed) {
@@ -373,31 +437,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun restartLauncherOrCheckTheme(forceRestart: Boolean = false) {
-        if (forceRestart || prefs.launcherRestartTimestamp.hasBeenHours(4)) {
-            prefs.launcherRestartTimestamp = System.currentTimeMillis()
-            cacheDir.deleteRecursively()
-            recreate()
-        } else
-            checkTheme()
-    }
-
-    private fun checkTheme() {
-        timerJob?.cancel()
-        timerJob = lifecycleScope.launch {
-            delay(200)
-            val themeMismatch =
-                (prefs.appTheme == AppCompatDelegate.MODE_NIGHT_YES && getColorFromAttr(R.attr.primaryColor) != getColor(R.color.white))
-                        || (prefs.appTheme == AppCompatDelegate.MODE_NIGHT_NO && getColorFromAttr(R.attr.primaryColor) != getColor(R.color.black))
-            // If recreating doesn't fix the theme (e.g. an OEM ROM overriding it), don't recreate in an endless loop (#734)
-            if (themeMismatch && prefs.launcherRestartTimestamp.hasBeenMinutes(1))
-                restartLauncherOrCheckTheme(true)
-        }
-    }
-
     override fun onDestroy() {
         messageDialog?.dismiss()
         messageDialog = null
+        wallpaperReceiver?.let { unregisterReceiver(it) }
         launcherAppsCallback?.let {
             getSystemService(LauncherApps::class.java).unregisterCallback(it)
         }

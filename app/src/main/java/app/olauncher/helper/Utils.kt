@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
+import android.content.pm.LauncherUserInfo
 import android.content.res.Configuration
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import android.graphics.Bitmap
@@ -93,31 +94,28 @@ suspend fun getAppsList(
                 }
                 for (app in activityList) {
                     try {
-                        val appLabelShown = prefs.getAppRenameLabel(app.applicationInfo.packageName)
+                        val packageName = app.applicationInfo.packageName
+                        if (packageName == BuildConfig.APPLICATION_ID) continue
+                        val hidden = "$packageName|$profile" in hiddenApps
+                        if (hidden) {
+                            // Keep the preference across disable/enable, but never show a dead shortcut.
+                            if (!includeHiddenApps || !app.applicationInfo.enabled ||
+                                !launcherApps.isActivityEnabled(app.componentName, profile)
+                            ) continue
+                        } else if (!includeRegularApps) continue
+
+                        val appLabelShown = prefs.getAppRenameLabel(packageName)
                             .ifBlank { app.label.toString() }
                         val appModel = AppModel.App(
                             appLabel = appLabelShown,
                             key = collator.getCollationKey(app.label.toString()),
-                            appPackage = app.applicationInfo.packageName,
+                            appPackage = packageName,
                             activityClassName = app.componentName.className,
                             isNew = (System.currentTimeMillis() - app.firstInstallTime) < Constants.ONE_HOUR_IN_MILLIS,
                             user = profile
                         )
 
-                        // if the current app is not OLauncher
-                        if (app.applicationInfo.packageName != BuildConfig.APPLICATION_ID) {
-                            // is this a hidden app?
-                            if (hiddenApps.contains(app.applicationInfo.packageName + "|" + profile.toString())) {
-                                if (includeHiddenApps) {
-                                    appList.add(appModel)
-                                }
-                            } else {
-                                // this is a regular app
-                                if (includeRegularApps) {
-                                    appList.add(appModel)
-                                }
-                            }
-                        }
+                        appList.add(appModel)
                     } catch (e: Exception) {
                         e.printStackTrace()
                     }
@@ -214,7 +212,7 @@ fun isPrivateSpaceProfile(context: Context, userHandle: UserHandle): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return false
     return try {
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
-        launcherApps.getLauncherUserInfo(userHandle)?.userType == "android.os.usertype.profile.PRIVATE"
+        launcherApps.getLauncherUserInfo(userHandle)?.userType == UserManager.USER_TYPE_PROFILE_PRIVATE
     } catch (e: Exception) {
         false
     }
@@ -229,23 +227,32 @@ fun isPrivateSpaceLocked(context: Context, userHandle: UserHandle): Boolean {
     }
 }
 
+// The system's "Hide private space when locked". Launchers can read it from Android 16 (API 36) on
+fun isPrivateSpaceHiddenWhenLocked(context: Context, userHandle: UserHandle): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return false
+    return try {
+        val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+        launcherApps.getLauncherUserInfo(userHandle)?.userConfig
+            ?.getBoolean(LauncherUserInfo.PRIVATE_SPACE_ENTRYPOINT_HIDDEN) == true
+    } catch (e: Exception) {
+        false
+    }
+}
+
 fun getPrivateSpaceUserHandle(context: Context): UserHandle? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return null
-    val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
-    for (profile in userManager.userProfiles) {
-        if (isPrivateSpaceProfile(context, profile)) return profile
-    }
-    return null
+    val launcher = context.getSystemService(LauncherApps::class.java)
+    return runCatching { launcher.profiles.firstOrNull { isPrivateSpaceProfile(context, it) } }.getOrNull()
 }
 
 suspend fun getPrivateSpaceApps(
     context: Context,
     prefs: Prefs,
+    privateSpaceHandle: UserHandle,
 ): MutableList<AppModel> {
     return withContext(Dispatchers.IO) {
         val appList: MutableList<AppModel> = mutableListOf()
         try {
-            val privateSpaceHandle = getPrivateSpaceUserHandle(context) ?: return@withContext appList
             val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
             val collator = Collator.getInstance()
 
@@ -299,15 +306,7 @@ fun getDefaultLauncherPackage(context: Context): String {
 }
 
 fun setPlainWallpaperByTheme(context: Context, appTheme: Int) {
-    when (appTheme) {
-        AppCompatDelegate.MODE_NIGHT_YES -> setPlainWallpaper(context, android.R.color.black)
-        AppCompatDelegate.MODE_NIGHT_NO -> setPlainWallpaper(context, android.R.color.white)
-        else -> {
-            if (context.isDarkThemeOn())
-                setPlainWallpaper(context, android.R.color.black)
-            else setPlainWallpaper(context, android.R.color.white)
-        }
-    }
+    setPlainWallpaper(context, if (context.isDarkThemeOn(appTheme)) android.R.color.black else android.R.color.white)
 }
 
 fun setPlainWallpaper(context: Context, color: Int) {
@@ -316,7 +315,7 @@ fun setPlainWallpaper(context: Context, color: Int) {
         bitmap.eraseColor(context.getColor(color))
         val manager = WallpaperManager.getInstance(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            manager.setBitmap(bitmap, null, false, WallpaperManager.FLAG_SYSTEM)
+            Prefs(context).plainWallpaperId = manager.setBitmap(bitmap, null, false, WallpaperManager.FLAG_SYSTEM)
             manager.setBitmap(bitmap, null, false, WallpaperManager.FLAG_LOCK)
         } else
             manager.setBitmap(bitmap)
@@ -327,15 +326,8 @@ fun setPlainWallpaper(context: Context, color: Int) {
 }
 
 fun getChangedAppTheme(context: Context, currentAppTheme: Int): Int {
-    return when (currentAppTheme) {
-        AppCompatDelegate.MODE_NIGHT_YES -> AppCompatDelegate.MODE_NIGHT_NO
-        AppCompatDelegate.MODE_NIGHT_NO -> AppCompatDelegate.MODE_NIGHT_YES
-        else -> {
-            if (context.isDarkThemeOn())
-                AppCompatDelegate.MODE_NIGHT_NO
-            else AppCompatDelegate.MODE_NIGHT_YES
-        }
-    }
+    return if (context.isDarkThemeOn(currentAppTheme)) AppCompatDelegate.MODE_NIGHT_NO
+    else AppCompatDelegate.MODE_NIGHT_YES
 }
 
 fun openAppInfo(context: Context, userHandle: UserHandle, packageName: String) {
@@ -554,9 +546,12 @@ fun isTablet(context: Context): Boolean {
     return false
 }
 
-fun Context.isDarkThemeOn(): Boolean {
-    return resources.configuration.uiMode and
-            Configuration.UI_MODE_NIGHT_MASK == UI_MODE_NIGHT_YES
+fun Context.isDarkThemeOn(appTheme: Int): Boolean = usesDarkTheme(appTheme, resources.configuration.uiMode)
+
+internal fun usesDarkTheme(appTheme: Int, uiMode: Int): Boolean = when (appTheme) {
+    AppCompatDelegate.MODE_NIGHT_NO -> false
+    AppCompatDelegate.MODE_NIGHT_YES -> true
+    else -> uiMode and Configuration.UI_MODE_NIGHT_MASK == UI_MODE_NIGHT_YES
 }
 
 fun Context.copyToClipboard(text: String) {

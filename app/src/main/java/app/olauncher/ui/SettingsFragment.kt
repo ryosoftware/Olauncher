@@ -4,8 +4,6 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
-import android.content.res.Resources
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
@@ -15,9 +13,11 @@ import android.view.LayoutInflater
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.fragment.findNavController
 import app.olauncher.BuildConfig
@@ -41,7 +41,7 @@ import app.olauncher.helper.isTablet
 import app.olauncher.helper.openAppInfo
 import app.olauncher.helper.openUrl
 import app.olauncher.helper.rateApp
-import app.olauncher.helper.setPlainWallpaper
+import app.olauncher.helper.setPlainWallpaperByTheme
 import app.olauncher.helper.shareApp
 import app.olauncher.helper.OlDialog
 import app.olauncher.helper.showPopupMenu
@@ -97,6 +97,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         populateSwipeApps()
         populateActionHints()
         initClickListeners()
+        labelSettings()
         initObservers()
 
 //        if (showPentastic)
@@ -172,6 +173,26 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             }
         }
         return true
+    }
+
+    private fun labelSettings() = with(binding) {
+        appInfo.contentDescription = getString(
+            R.string.accessibility_label_value, getString(R.string.app_name), getString(R.string.info)
+        )
+        olauncherHiddenApps.contentDescription = getString(R.string.hidden_apps)
+        // Each settings row has a label followed by a clickable value in both orientations.
+        for (value in listOf(
+            homeAppsNum, dateTime, alignment, screenTimeOnOff, autoShowKeyboard, dailyWallpaper,
+            statusBar, appThemeText, boldFont, textSizeValue, swipeLeftApp, swipeRightApp, toggleLock
+        )) {
+            val label = (value.parent as? ViewGroup)?.getChildAt(0) as? TextView ?: continue
+            if (!label.isClickable) label.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            fun describeValue() {
+                value.contentDescription = getString(R.string.accessibility_label_value, label.text, value.text)
+            }
+            describeValue()
+            value.doAfterTextChanged { describeValue() }
+        }
     }
 
     private fun initClickListeners() {
@@ -304,9 +325,16 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             DialogTextSizeBinding.inflate(layoutInflater, container, false).also { stepper = it }.root
         }
         stepper?.apply {
-            textSizeCurrent.text = formatScale(pendingOrCurrentTextSizeScale())
-            textSizeMinus.setOnClickListener { adjustTextSizePreview(-0.1f, this) }
-            textSizePlus.setOnClickListener { adjustTextSizePreview(0.1f, this) }
+            val current = pendingOrCurrentTextSizeScale()
+            var maxScale = if (isTablet(requireContext()) || current > 1.5f) 2f else 1.5f
+            textSizeCurrent.text = formatScale(current)
+            textSizeMinus.setOnClickListener { adjustTextSizePreview(-0.1f, maxScale, this) }
+            textSizePlus.setOnClickListener { adjustTextSizePreview(0.1f, maxScale, this) }
+            textSizePlus.setOnLongClickListener {
+                maxScale = 2f
+                adjustTextSizePreview(0.1f, maxScale, this)
+                true
+            }
         }
         dialog.setOnDismissListener { applyTextSizeScale() }
         showDialog(dialog)
@@ -388,7 +416,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             requireContext().showToast(getString(R.string.no_hidden_apps))
             return
         }
-        viewModel.getHiddenApps()
         findNavController().navigate(
             R.id.action_settingsFragment_to_appListFragment,
             bundleOf(Constants.Key.FLAG to Constants.FLAG_HIDDEN_APPS)
@@ -443,17 +470,15 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun removeWallpaper() {
-        if (requireContext().isEinkDisplay()) {
-            prefs.appTheme = AppCompatDelegate.MODE_NIGHT_NO
-            setPlainWallpaper(requireContext(), android.R.color.white)
-        } else {
-            prefs.appTheme = AppCompatDelegate.MODE_NIGHT_YES
-            setPlainWallpaper(requireContext(), android.R.color.black)
+        if (prefs.dailyWallpaper) {
+            prefs.dailyWallpaper = false
+            populateWallpaperText()
+            viewModel.cancelWallpaperWorker()
         }
-        if (!prefs.dailyWallpaper) return
-        prefs.dailyWallpaper = false
-        populateWallpaperText()
-        viewModel.cancelWallpaperWorker()
+        val mode = if (requireContext().isEinkDisplay()) AppCompatDelegate.MODE_NIGHT_NO
+        else AppCompatDelegate.MODE_NIGHT_YES
+        setPlainWallpaperByTheme(requireContext(), mode)
+        if (prefs.appTheme != mode) applyTheme(mode)
     }
 
     private fun toggleDailyWallpaperUpdate() {
@@ -489,8 +514,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
     private fun formatScale(scale: Float): String = String.format("%.1f", scale)
 
-    private fun adjustTextSizePreview(delta: Float, dialogBinding: DialogTextSizeBinding) {
-        val maxScale = if (isTablet(requireContext())) 2.0f else 1.5f
+    private fun adjustTextSizePreview(delta: Float, maxScale: Float, dialogBinding: DialogTextSizeBinding) {
         val current = pendingOrCurrentTextSizeScale()
         val newScale = Math.round((current + delta) * 10f) / 10f
         val clamped = newScale.coerceIn(0.5f, maxScale)
@@ -524,7 +548,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun updateTheme(appTheme: Int) {
-        if (AppCompatDelegate.getDefaultNightMode() == appTheme) return
+        if (prefs.appTheme == appTheme) return
         if (prefs.dailyWallpaper) applyTheme(appTheme)
         else showThemeWallpaperDialog(appTheme)
     }
@@ -532,19 +556,17 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     private fun applyTheme(appTheme: Int) {
         prefs.appTheme = appTheme
         populateAppThemeText(appTheme)
-        setAppTheme(appTheme)
+        if (prefs.dailyWallpaper) {
+            setPlainWallpaperByTheme(requireContext(), appTheme)
+            viewModel.setWallpaperWorker()
+        }
+        requireActivity().recreate()
     }
 
     // Daily wallpaper off: keep the user's own wallpaper, or switch to a plain one matching the theme.
     // Closing the dialog (X or back) cancels the theme change.
     private fun showThemeWallpaperDialog(appTheme: Int) {
-        val dark = when (appTheme) {
-            AppCompatDelegate.MODE_NIGHT_YES -> true
-            AppCompatDelegate.MODE_NIGHT_NO -> false
-            else -> Resources.getSystem().configuration.uiMode and
-                    Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        }
-        val color = if (dark) android.R.color.black else android.R.color.white
+        val dark = requireContext().isDarkThemeOn(appTheme)
         showDialog(
             requireContext().createDialog(
                 title = R.string.wallpaper,
@@ -553,32 +575,11 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
                 neutral = R.string.keep_current,
                 onNeutral = { applyTheme(appTheme) },
                 onAction = {
-                    setPlainWallpaper(requireContext(), color)
+                    setPlainWallpaperByTheme(requireContext(), appTheme)
                     applyTheme(appTheme)
                 },
             )
         )
-    }
-
-    private fun setAppTheme(theme: Int) {
-        if (AppCompatDelegate.getDefaultNightMode() == theme) return
-        if (prefs.dailyWallpaper) {
-            setPlainWallpaper(theme)
-            viewModel.setWallpaperWorker()
-        }
-        requireActivity().recreate()
-    }
-
-    private fun setPlainWallpaper(appTheme: Int) {
-        when (appTheme) {
-            AppCompatDelegate.MODE_NIGHT_YES -> setPlainWallpaper(requireContext(), android.R.color.black)
-            AppCompatDelegate.MODE_NIGHT_NO -> setPlainWallpaper(requireContext(), android.R.color.white)
-            else -> {
-                if (requireContext().isDarkThemeOn())
-                    setPlainWallpaper(requireContext(), android.R.color.black)
-                else setPlainWallpaper(requireContext(), android.R.color.white)
-            }
-        }
     }
 
     private fun populateAppThemeText(appTheme: Int = prefs.appTheme) {

@@ -31,6 +31,13 @@
         android:theme="@style/AppTheme"
         tools:ignore="UnusedAttribute">
 
+        <!-- Every read is restricted to verified Pro Launcher callers in SetupProvider.call. -->
+        <provider
+            android:name=".data.SetupProvider"
+            android:authorities="${applicationId}.setup"
+            android:exported="true"
+            android:grantUriPermissions="false" />
+
         <activity
             android:name=".MainActivity"
             android:configChanges="uiMode"
@@ -45,6 +52,10 @@
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="${applicationId}.action.OPEN_APP_DRAWER" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 

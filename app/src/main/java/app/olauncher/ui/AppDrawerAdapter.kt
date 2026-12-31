@@ -10,8 +10,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.Filter
-import android.widget.Filterable
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -25,7 +26,7 @@ import app.olauncher.folders.isFolderMarker
 import app.olauncher.helper.appLabelMatches
 import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isSystemApp
-import app.olauncher.helper.showKeyboard
+import app.olauncher.helper.matchesPrivateSpaceLabel
 import app.olauncher.helper.vibrateTap
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -35,11 +36,12 @@ class AppDrawerAdapter(
     private val appClickListener: (AppModel) -> Unit,
     private val appInfoListener: (AppModel) -> Unit,
     private val appDeleteListener: (AppModel) -> Unit,
-    private val appHideListener: (AppModel, Int) -> Unit,
+    private val appHideListener: (AppModel) -> Unit,
     private val appRenameListener: (AppModel, String) -> Unit,
-    private val privateSpaceToggleListener: () -> Unit = {},
+    privateSpaceLabel: String,
+    private val privateSpaceToggleListener: (Boolean) -> Unit,
     private val privateSpaceSettingsListener: () -> Unit = {},
-) : ListAdapter<AppModel, RecyclerView.ViewHolder>(DIFF_CALLBACK), Filterable {
+) : ListAdapter<AppModel, RecyclerView.ViewHolder>(DIFF_CALLBACK) {
 
     companion object {
         const val VIEW_TYPE_APP = 0
@@ -48,7 +50,8 @@ class AppDrawerAdapter(
         val DIFF_CALLBACK = object : DiffUtil.ItemCallback<AppModel>() {
             override fun areItemsTheSame(oldItem: AppModel, newItem: AppModel): Boolean = when {
                 oldItem is AppModel.App && newItem is AppModel.App ->
-                    oldItem.appPackage == newItem.appPackage && oldItem.user == newItem.user
+                    oldItem.appPackage == newItem.appPackage && oldItem.user == newItem.user &&
+                        oldItem.activityClassName == newItem.activityClassName
 
                 oldItem is AppModel.PinnedShortcut && newItem is AppModel.PinnedShortcut ->
                     oldItem.identity == newItem.identity
@@ -63,28 +66,30 @@ class AppDrawerAdapter(
         }
     }
 
-    private var autoLaunch = true
-    private var isBangSearch = false
-    private var autoLaunchedQuery: String? = null
-    var allowAutoLaunch = true
     var folderContext = false
     var onFolderAction: (AppModel) -> Unit = {}
     var folderRemoveLabel: (AppModel) -> Int = { R.string.remove_from_folder }
+
+    private val search = DrawerSearch()
+    private val privateSpaceLabels = listOf(privateSpaceLabel, "Private space")
+    private var privateUnlockOffered = false
     private val appFilter = createAppFilter()
     private val myUserHandle = android.os.Process.myUserHandle()
     private val listVersion = AtomicInteger(0)
+    private val pendingCommitCallbacks = ArrayDeque<Runnable>()
 
-    var appsList: MutableList<AppModel> = mutableListOf()
-    var appFilteredList: MutableList<AppModel> = mutableListOf()
+    @Volatile
+    private var appsList: List<AppModel> = emptyList()
 
     /**
      * Corpus opcional para la búsqueda. Incluye las apps ocultas dentro de carpetas y el contenido
      * de las subcarpetas; cuando es `null` se filtra sobre [appsList].
      */
+    @Volatile
     var searchCorpus: List<AppModel>? = null
 
     override fun getItemViewType(position: Int): Int {
-        return when (currentList.getOrNull(position)) {
+        return when (getItem(position)) {
             is AppModel.PrivateSpaceHeader -> VIEW_TYPE_PRIVATE_HEADER
             else -> VIEW_TYPE_APP
         }
@@ -112,13 +117,16 @@ class AppDrawerAdapter(
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         try {
-            if (position == RecyclerView.NO_POSITION) return
-            val appModel = currentList.getOrNull(position) ?: return
+            val appModel = getItem(position)
             when (holder) {
                 is PrivateSpaceHeaderViewHolder -> {
                     holder.bind(
+                        (appModel as AppModel.PrivateSpaceHeader).isLocked,
                         appLabelGravity,
-                        privateSpaceToggleListener,
+                        { locked ->
+                            privateUnlockOffered = true
+                            privateSpaceToggleListener(locked)
+                        },
                         privateSpaceSettingsListener,
                     )
                 }
@@ -143,104 +151,140 @@ class AppDrawerAdapter(
         }
     }
 
-    override fun getFilter(): Filter = this.appFilter
+    fun onQueryChanged(query: String, allowAutoLaunch: Boolean) {
+        if (query.isBlank()) privateUnlockOffered = false
+        search.changeQuery(query, allowAutoLaunch && flag == Constants.FLAG_LAUNCH_APP)
+        appFilter.filter(query)
+    }
+
+    fun cancelAutoLaunch() = search.cancelAutoLaunch()
+
+    private fun filterRows(
+        rows: List<AppModel>,
+        corpus: List<AppModel>?,
+        query: CharSequence?,
+    ): List<AppModel> {
+        val index = rows.indexOfFirst { it is AppModel.PrivateSpaceHeader }
+        val header = rows.getOrNull(index) as? AppModel.PrivateSpaceHeader
+        if (query.isNullOrBlank()) {
+            return if (header?.hiddenUntilSearched == true) rows.filterNot { it === header } else rows
+        }
+        // Las apps normales y carpetas se buscan en el corpus recursivo; el espacio privado se
+        // resuelve aparte a partir de sus propias filas para no perder su cabecera ni duplicarla.
+        val searchBase = corpus ?: rows
+        val matches = searchBase.filter { item ->
+            item !is AppModel.PrivateSpaceHeader &&
+                    item.appPackage.isNotEmpty() &&
+                    appLabelMatches(item.appLabel, query)
+        }
+        if (header == null) return matches
+        // A shorter prefix must also hold back auto-launch when only one ordinary app matches.
+        val matchingApps = matches.count { !isFolderMarker(it.appPackage) }
+        if (!matchesPrivateSpaceLabel(query, privateSpaceLabels, matchingApps)) return matches
+        if (header.isLocked) return matches + header
+        // Searching for the space itself reveals its apps together, below its lock control.
+        val privateSpaceSection = rows.subList(index, rows.size).filterNot { item ->
+            item !is AppModel.PrivateSpaceHeader && item.appPackage.isEmpty()
+        }
+        return matches.filterNot { it.user == header.user } + privateSpaceSection
+    }
+
+    private class Matches(
+        val source: List<AppModel>,
+        val corpus: List<AppModel>?,
+        val version: Int,
+        val rows: List<AppModel>,
+    )
 
     private fun createAppFilter(): Filter {
         return object : Filter() {
-            @Volatile
-            private var filterVersion = 0
-
             override fun performFiltering(charSearch: CharSequence?): FilterResults {
-                filterVersion = listVersion.get()
-                isBangSearch = charSearch?.startsWith("!") ?: false
-                autoLaunch = allowAutoLaunch && (charSearch?.startsWith(" ")?.not() ?: true)
-
-                val source = if (charSearch.isNullOrBlank()) appsList else searchCorpus ?: appsList
-                val appFilteredList = (if (charSearch.isNullOrBlank()) appsList
-                else source.filter { app ->
-                    app !is AppModel.PrivateSpaceHeader && appLabelMatches(app.appLabel, charSearch)
-                } as MutableList<AppModel>)
-
-                val filterResults = FilterResults()
-                filterResults.values = appFilteredList
-                return filterResults
+                val source = appsList
+                val corpus = searchCorpus
+                return FilterResults().apply {
+                    values = Matches(source, corpus, listVersion.get(), filterRows(source, corpus, charSearch))
+                }
             }
 
-            @Suppress("UNCHECKED_CAST")
             override fun publishResults(constraint: CharSequence?, results: FilterResults?) {
-                // Ignora resultados de filtros lanzados antes de la última actualización de lista
-                if (filterVersion != listVersion.get()) return
-                results?.values?.let {
-                    val items = it as MutableList<AppModel>
-                    // Un filtro con query vacía nunca debe vaciar una lista que ya tiene elementos
-                    if (constraint.isNullOrBlank() && items.isEmpty() && appsList.isNotEmpty()) return
-                    appFilteredList = items
-                    submitList(appFilteredList) {
-                        autoLaunch(constraint?.toString())
+                // Descarta filtros obsoletos por lista/corpus/query antiguos (upstream #802 + MOD-014)
+                val matches = results?.values as? Matches ?: return
+                val query = constraint.toString()
+                if (matches.source !== appsList || matches.corpus !== searchCorpus ||
+                    matches.version != listVersion.get() || query != search.query
+                ) return
+                submitList(matches.rows) {
+                    if (matches.source === appsList) {
+                        while (pendingCommitCallbacks.isNotEmpty()) {
+                            val callback = pendingCommitCallbacks.removeFirst()
+                            runCatching { callback.run() }
+                        }
+                        if (search.consumeAutoLaunch(query)) autoLaunch()
                     }
                 }
             }
         }
     }
 
-    private fun autoLaunch(query: String?) {
-        // App list refreshes re-run the current query, so launch only once until it changes
-        if (query == autoLaunchedQuery) return
-        autoLaunchedQuery = null
-        try {
-            if (itemCount == 1
-                && autoLaunch
-                && isBangSearch.not()
-                && flag == Constants.FLAG_LAUNCH_APP
-                && appFilteredList.isNotEmpty()
-                && appFilteredList[0] !is AppModel.PrivateSpaceHeader
-                // Entrar en una carpeta no es "lanzar": la autoapertura solo aplica a apps
-                && !isFolderMarker(appFilteredList[0].appPackage)
-                // Skip the empty bottom-padding item, left alone when the app list is empty
-                && appFilteredList[0].appPackage.isNotEmpty()
-            ) {
-                autoLaunchedQuery = query
-                appClickListener(appFilteredList[0])
+    private fun autoLaunch() {
+        val app = currentList.singleOrNull() ?: return
+        if (app is AppModel.PrivateSpaceHeader) {
+            if (app.isLocked && !privateUnlockOffered) {
+                privateUnlockOffered = true
+                privateSpaceToggleListener(false)
             }
+            return
+        }
+        // Entrar en una carpeta no es "lanzar": la autoapertura solo aplica a apps
+        if (app.appPackage.isEmpty() || isFolderMarker(app.appPackage)) return
+        try {
+            appClickListener(app)
         } catch (e: Exception) {
             e.printStackTrace()
         }
     }
 
-    fun setAppList(appsList: MutableList<AppModel>, onCommitted: Runnable? = null) {
-        // Add empty app for bottom padding in recyclerview and assign to list
-        appsList.add(
-            AppModel.App(
-                appLabel = "",
-                key = null,
-                appPackage = "",
-                activityClassName = "",
-                isNew = false,
-                user = android.os.Process.myUserHandle()
-            )
+    fun setAppList(apps: List<AppModel>, onCommitted: Runnable? = null) {
+        if (onCommitted != null) pendingCommitCallbacks.add(onCommitted)
+        // Keep submitted lists immutable while DiffUtil compares them. The last row adds padding.
+        appsList = apps + AppModel.App(
+            appLabel = "",
+            key = null,
+            appPackage = "",
+            activityClassName = "",
+            user = myUserHandle
         )
-        this.appsList = appsList
-        this.appFilteredList = appsList
         // La versión se incrementa después de asignar la lista: cualquier filtro posterior ya ve
         // los elementos nuevos y los anteriores quedan invalidados.
         listVersion.incrementAndGet()
-        submitList(appsList, onCommitted)
+        appFilter.filter(search.query)
     }
 
     fun launchFirstInList() {
-        val first = appFilteredList.firstOrNull { it !is AppModel.PrivateSpaceHeader && it.appPackage.isNotEmpty() }
-        if (first != null) appClickListener(first)
+        when (val first = currentList.firstOrNull()) {
+            is AppModel.PrivateSpaceHeader -> if (first.isLocked) {
+                privateUnlockOffered = true
+                privateSpaceToggleListener(false)
+            }
+
+            null -> return
+            else -> if (first.appPackage.isNotEmpty()) appClickListener(first)
+        }
     }
 
     class PrivateSpaceHeaderViewHolder(private val binding: AdapterPrivateSpaceHeaderBinding) :
         RecyclerView.ViewHolder(binding.root) {
         fun bind(
+            locked: Boolean,
             appLabelGravity: Int,
-            toggleListener: () -> Unit,
+            toggleListener: (Boolean) -> Unit,
             settingsListener: () -> Unit,
         ) = with(binding) {
             privateSpaceTitle.gravity = appLabelGravity
-            privateSpaceTitle.setOnClickListener { toggleListener() }
+            privateSpaceTitle.contentDescription = root.context.getString(
+                if (locked) R.string.private_space_unlock else R.string.private_space_lock
+            )
+            privateSpaceTitle.setOnClickListener { toggleListener(!locked) }
             privateSpaceTitle.setOnLongClickListener {
                 settingsListener()
                 true
@@ -258,7 +302,7 @@ class AppDrawerAdapter(
             clickListener: (AppModel) -> Unit,
             appDeleteListener: (AppModel) -> Unit,
             appInfoListener: (AppModel) -> Unit,
-            appHideListener: (AppModel, Int) -> Unit,
+            appHideListener: (AppModel) -> Unit,
             appRenameListener: (AppModel, String) -> Unit,
             appFolderListener: (AppModel) -> Unit,
             isFolderContext: () -> Boolean,
@@ -276,6 +320,8 @@ class AppDrawerAdapter(
                 if (appModel.isNew) append(" ✦")
             }
             appTitle.gravity = appLabelGravity
+            appTitle.importantForAccessibility = if (appModel.appPackage.isEmpty())
+                View.IMPORTANT_FOR_ACCESSIBILITY_NO else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
             // Indicador de carpeta alineado a la derecha, escalado con el tamaño de texto
             if (isFolder) {
                 val maxSize = (24 * root.resources.displayMetrics.density).toInt()
@@ -348,12 +394,14 @@ class AppDrawerAdapter(
                     etAppRename.setSelectAllOnFocus(true)
                     renameLayout.visibility = View.VISIBLE
                     appHideLayout.visibility = View.GONE
-                    etAppRename.showKeyboard()
                     etAppRename.imeOptions = EditorInfo.IME_ACTION_DONE
+                    etAppRename.requestFocus()
+                    ViewCompat.getWindowInsetsController(etAppRename)?.show(WindowInsetsCompat.Type.ime())
                 }
             }
             etAppRename.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
                 appTitle.visibility = if (hasFocus) View.INVISIBLE else View.VISIBLE
+                root.requestApplyInsets()
             }
             etAppRename.addTextChangedListener(object : TextWatcher {
                 override fun afterTextChanged(s: Editable?) {
@@ -408,10 +456,11 @@ class AppDrawerAdapter(
                 appTitle.visibility = View.VISIBLE
             }
             appRenameClose.setOnClickListener {
+                etAppRename.hideKeyboard()
                 renameLayout.visibility = View.GONE
                 appTitle.visibility = View.VISIBLE
             }
-            appHide.setOnClickListener { appHideListener(appModel, bindingAdapterPosition) }
+            appHide.setOnClickListener { appHideListener(appModel) }
             appFolder.setOnClickListener {
                 appHideLayout.visibility = View.GONE
                 appTitle.visibility = View.VISIBLE

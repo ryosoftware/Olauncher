@@ -15,6 +15,12 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.SearchView
 import androidx.core.os.bundleOf
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnLayout
+import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -34,9 +40,11 @@ import app.olauncher.folders.FOLDER_PICKER_RESULT
 import app.olauncher.folders.FolderDrawerController
 import app.olauncher.folders.isFolderMarker
 import app.olauncher.folders.itemIdOf
-import app.olauncher.helper.appLabelMatches
+import app.olauncher.helper.calculate
+import app.olauncher.helper.copyToClipboard
 import app.olauncher.helper.deletePinnedShortcut
 import app.olauncher.helper.hideKeyboard
+import app.olauncher.helper.isCalculationInput
 import app.olauncher.helper.isEinkDisplay
 import app.olauncher.helper.isSystemAnimationsDisabled
 import app.olauncher.helper.isSystemApp
@@ -46,7 +54,6 @@ import app.olauncher.helper.openUrl
 import app.olauncher.helper.showKeyboard
 import app.olauncher.helper.showToast
 import app.olauncher.helper.uninstall
-import app.olauncher.helper.vibrateTap
 
 class AppDrawerFragment : BaseFragment() {
 
@@ -62,11 +69,7 @@ class AppDrawerFragment : BaseFragment() {
 
     private var flag = Constants.FLAG_LAUNCH_APP
     private var canRename = false
-    private var lastAcceptedQuery = ""
     private var currentAppList: List<AppModel>? = null
-    private var currentPrivateSpaceApps: List<AppModel>? = null
-    private var currentPrivateSpaceLocked: Boolean = true
-    private var currentPrivateSpaceAvailable: Boolean = false
     private var currentHiddenApps: List<AppModel> = emptyList()
     private var hiddenAppsRequested = false
 
@@ -103,8 +106,8 @@ class AppDrawerFragment : BaseFragment() {
         initViews()
         defaultQueryHint = binding.search.queryHint
         updateSearchHint()
-        initSearch()
         initAdapter()
+        initSearch()
         initObservers()
         initClickListeners()
         registerFolderBackCallback()
@@ -114,19 +117,37 @@ class AppDrawerFragment : BaseFragment() {
         if (flag == Constants.FLAG_HIDDEN_APPS)
             binding.search.queryHint = getString(R.string.hidden_apps)
         else if (flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_CALENDAR_APP)
-            binding.search.queryHint = "Please select an app"
+            binding.search.queryHint = getString(R.string.select_an_app)
+        binding.calculationResult.gravity = prefs.appLabelAlignment
         try {
             searchTextView = binding.search.findViewById(R.id.search_src_text)
-            searchTextView?.gravity = prefs.appLabelAlignment
+            searchTextView?.apply {
+                gravity = prefs.appLabelAlignment
+                // AppCompat fixes the editor at 36dp, which clips larger text.
+                val metrics = paint.fontMetricsInt
+                val required = metrics.bottom - metrics.top + paddingTop + paddingBottom
+                if (required > layoutParams.height) {
+                    updateLayoutParams { height = required }
+                    binding.search.updateLayoutParams {
+                        height = maxOf(required, (48 * resources.displayMetrics.density).toInt())
+                    }
+                }
+            }
+            if (flag == Constants.FLAG_LAUNCH_APP) searchTextView?.contentDescription = getString(R.string.all_apps)
         } catch (e: Exception) {
             e.printStackTrace()
         }
     }
 
     private fun initSearch() {
+        if (flag == Constants.FLAG_LAUNCH_APP) binding.search.isSaveFromParentEnabled = false
         binding.search.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
             override fun onQueryTextSubmit(query: String?): Boolean {
-                if (query?.startsWith("!") == true)
+                if (!isResumed || findNavController().currentDestination?.id != R.id.appListFragment) return true
+                adapter.cancelAutoLaunch()
+                if (binding.calculationResult.isVisible)
+                    binding.calculationResult.performClick()
+                else if (query?.startsWith("!") == true)
                     requireContext().openUrl(Constants.URL_DUCK_SEARCH + query.replace(" ", "%20"))
                 else if (adapter.itemCount == 0)
                     requireContext().openSearch(query?.trim())
@@ -138,32 +159,17 @@ class AppDrawerFragment : BaseFragment() {
             override fun onQueryTextChange(newText: String): Boolean {
                 try {
                     if (suppressQueryFilter) {
-                        lastAcceptedQuery = newText
+                        showCalculation(null)
                         binding.appRename.visibility =
                             if (canRename && newText.isNotBlank()) View.VISIBLE else View.GONE
                         return true
                     }
-                    val isDeletion = newText.length < lastAcceptedQuery.length || newText == lastAcceptedQuery
-                    if (!isDeletion && !isSearchComposing() && !newText.startsWith("!")) {
-                        // La búsqueda en la raíz puede incluir apps ocultas dentro de carpetas
-                        if (newText.isNotBlank() && flag == Constants.FLAG_LAUNCH_APP)
-                            ensureHiddenAppsLoaded()
-                        if (!hasSearchMatch(newText)) {
-                            vibrateNoMatch()
-                            suppressQueryFilter = true
-                            binding.search.setQuery(lastAcceptedQuery, false)
-                            suppressQueryFilter = false
-                            binding.appRename.visibility =
-                                if (canRename && lastAcceptedQuery.isNotBlank()) View.VISIBLE else View.GONE
-                            return true
-                        }
-                    }
-                    lastAcceptedQuery = newText
-                    adapter.allowAutoLaunch = !isSearchComposing()
+                    val math = flag == Constants.FLAG_LAUNCH_APP && isCalculationInput(newText)
+                    showCalculation(if (math) calculate(newText) else null)
+                    adapter.onQueryChanged(newText, !math && isResumed && !isSearchComposing())
                     // La búsqueda en la raíz puede incluir apps ocultas dentro de carpetas
                     if (newText.isNotBlank() && flag == Constants.FLAG_LAUNCH_APP)
                         ensureHiddenAppsLoaded()
-                    adapter.filter.filter(newText)
                     binding.appRename.visibility =
                         if (canRename && newText.isNotBlank()) View.VISIBLE else View.GONE
                     return true
@@ -173,6 +179,19 @@ class AppDrawerFragment : BaseFragment() {
                 return false
             }
         })
+    }
+
+    private fun showCalculation(result: String?) {
+        val view = binding.calculationResult
+        view.isVisible = result != null
+        if (result == null) return
+        view.text = getString(R.string.calculation_result, result)
+        view.contentDescription = getString(R.string.accessibility_label_value, getString(R.string.copy), result)
+        view.setOnClickListener {
+            requireContext().copyToClipboard(result)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
+                requireContext().showToast(R.string.copied)
+        }
     }
 
     private fun isSearchComposing(): Boolean {
@@ -207,15 +226,18 @@ class AppDrawerFragment : BaseFragment() {
             flag,
             prefs.appLabelAlignment,
             appClickListener = { appModel ->
+                if (!isResumed || findNavController().currentDestination?.id != R.id.appListFragment)
+                    return@AppDrawerAdapter
                 if (flag == Constants.FLAG_LAUNCH_APP && folderController.openFolderRow(appModel)) {
                     ensureHiddenAppsLoaded()
                     onFolderChanged(resetScroll = true)
+                } else if (flag == Constants.FLAG_LAUNCH_APP || flag == Constants.FLAG_HIDDEN_APPS) {
+                    binding.search.setQuery("", false)
+                    findNavController().popBackStack(R.id.mainFragment, false)
+                    viewModel.selectedApp(appModel, flag)
                 } else {
                     viewModel.selectedApp(appModel, flag)
-                    if (flag == Constants.FLAG_LAUNCH_APP || flag == Constants.FLAG_HIDDEN_APPS)
-                        findNavController().popBackStack(R.id.mainFragment, false)
-                    else
-                        closeDrawer()
+                    closeDrawer()
                 }
             },
             appInfoListener = {
@@ -253,7 +275,7 @@ class AppDrawerFragment : BaseFragment() {
                 }
                 viewModel.getAppList()
             },
-            appHideListener = { appModel, position ->
+            appHideListener = { appModel ->
                 if (folderController.isInsideFolder) {
                     folderController.removeFromCurrentFolder(appModel)
                     onFolderChanged()
@@ -265,13 +287,9 @@ class AppDrawerFragment : BaseFragment() {
                     return@AppDrawerAdapter
                 }
                 if (appModel is AppModel.PinnedShortcut) {
-                    requireContext().showToast("Hiding pinned shortcuts is not supported")
+                    requireContext().showToast(getString(R.string.cannot_hide_pinned_shortcuts))
                     return@AppDrawerAdapter
                 }
-                adapter.appFilteredList.removeAt(position)
-                adapter.notifyItemRemoved(position)
-                adapter.appsList.remove(appModel)
-
                 val newSet = mutableSetOf<String>()
                 newSet.addAll(prefs.hiddenApps)
                 if (flag == Constants.FLAG_HIDDEN_APPS)
@@ -289,6 +307,7 @@ class AppDrawerFragment : BaseFragment() {
                     findNavController().navigate(R.id.action_appListFragment_to_settingsFragment2)
                 }
                 viewModel.getAppList()
+                // Necesario también en FLAG_LAUNCH_APP: las apps ocultas pueden vivir en carpetas
                 viewModel.getHiddenApps()
             },
             appRenameListener = { appModel, renameLabel ->
@@ -309,8 +328,11 @@ class AppDrawerFragment : BaseFragment() {
                 // Mantiene actualizados los renombrados de apps ocultas dentro de carpetas
                 if (folderController.isInsideFolder) viewModel.getHiddenApps()
             },
-            privateSpaceToggleListener = {
-                viewModel.togglePrivateSpaceLock()
+            privateSpaceLabel = getString(R.string.private_space),
+            privateSpaceToggleListener = { locked ->
+                if (!isResumed) return@AppDrawerAdapter
+                binding.search.hideKeyboard()
+                viewModel.setPrivateSpaceLocked(locked)
             },
             privateSpaceSettingsListener = {
                 viewModel.openPrivateSpaceSettings()
@@ -344,6 +366,7 @@ class AppDrawerFragment : BaseFragment() {
         binding.recyclerView.adapter = adapter
         binding.recyclerView.addOnScrollListener(getRecyclerViewOnScrollListener())
         binding.recyclerView.itemAnimator = null
+        keepRenameVisible(binding.recyclerView)
         if (requireContext().isEinkDisplay())
             binding.recyclerView.overScrollMode = View.OVER_SCROLL_NEVER
         else if (requireContext().isSystemAnimationsDisabled().not())
@@ -351,13 +374,39 @@ class AppDrawerFragment : BaseFragment() {
                 AnimationUtils.loadLayoutAnimation(requireContext(), R.anim.layout_anim_from_bottom)
     }
 
+    private fun keepRenameVisible(list: RecyclerView) {
+        ViewCompat.setOnApplyWindowInsetsListener(list) { _, insets ->
+            val editor = list.findFocus()?.takeIf { it.id == R.id.etAppRename }
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            // Only reserve the part of the keyboard that actually overlaps the list.
+            val overlap = if (editor != null && ime > 0) {
+                val location = IntArray(2)
+                list.getLocationInWindow(location)
+                (location[1] + list.height + ime - list.rootView.height).coerceAtLeast(0)
+            } else 0
+            if (list.paddingBottom != overlap) list.updatePadding(bottom = overlap)
+            if (editor != null && ime > 0) {
+                list.doOnLayout {
+                    val row = list.findContainingItemView(editor) ?: return@doOnLayout
+                    val dy = row.bottom - (list.height - list.paddingBottom)
+                    if (editor.hasFocus() && dy > 0) list.scrollBy(0, dy)
+                }
+            }
+            insets
+        }
+    }
+
     private fun initObservers() {
         viewModel.firstOpen.observe(viewLifecycleOwner) {
         }
         if (flag == Constants.FLAG_HIDDEN_APPS) {
-            viewModel.hiddenApps.observe(viewLifecycleOwner) {
-                it?.let {
-                    adapter.setAppList(it.toMutableList())
+            viewModel.getHiddenApps()
+            viewModel.hiddenApps.observe(viewLifecycleOwner) { apps ->
+                if (apps == null) return@observe
+                if (apps.isEmpty()) {
+                    if (closeDrawer()) requireContext().showToast(getString(R.string.no_hidden_apps))
+                } else {
+                    adapter.setAppList(apps)
                 }
             }
         } else {
@@ -367,20 +416,14 @@ class AppDrawerFragment : BaseFragment() {
             }
             if (flag == Constants.FLAG_LAUNCH_APP) {
                 viewModel.hiddenApps.observe(viewLifecycleOwner) {
-                    currentHiddenApps = it.orEmpty()
+                    // getHiddenApps() publica null al recargar: se conserva la lista previa para
+                    // que las apps ocultas dentro de carpetas no parpadeen.
+                    if (it == null) return@observe
+                    currentHiddenApps = it
                     // También en la raíz: el corpus de búsqueda resuelve apps ocultas en carpetas
                     updateCombinedAppList()
                 }
-                viewModel.privateSpaceAvailable.observe(viewLifecycleOwner) {
-                    currentPrivateSpaceAvailable = it
-                    updateCombinedAppList()
-                }
-                viewModel.privateSpaceLocked.observe(viewLifecycleOwner) {
-                    currentPrivateSpaceLocked = it
-                    updateCombinedAppList()
-                }
-                viewModel.privateSpaceApps.observe(viewLifecycleOwner) {
-                    currentPrivateSpaceApps = it
+                viewModel.privateSpaceRows.observe(viewLifecycleOwner) {
                     updateCombinedAppList()
                 }
             }
@@ -389,8 +432,9 @@ class AppDrawerFragment : BaseFragment() {
 
     private fun updateCombinedAppList(resetScroll: Boolean = false) {
         val apps = currentAppList ?: return
-        val extraApps = if (flag == Constants.FLAG_LAUNCH_APP && !currentPrivateSpaceLocked)
-            currentPrivateSpaceApps.orEmpty() else emptyList()
+        val psRows = if (flag == Constants.FLAG_LAUNCH_APP)
+            viewModel.privateSpaceRows.value.orEmpty() else emptyList()
+        val extraApps = psRows.filter { it !is AppModel.PrivateSpaceHeader }
         // Dentro de una carpeta se resuelven también las apps ocultas en la vista principal
         val resolveApps = if (folderController.isInsideFolder) apps + currentHiddenApps else apps
         val combined = folderController.visibleItems(resolveApps, extraApps, flag)
@@ -403,13 +447,8 @@ class AppDrawerFragment : BaseFragment() {
         )
 
         // El espacio privado solo se muestra en la raíz, no dentro de una carpeta
-        if (flag == Constants.FLAG_LAUNCH_APP && !folderController.isInsideFolder &&
-            currentPrivateSpaceAvailable
-        ) {
-            combined.add(AppModel.PrivateSpaceHeader(isLocked = currentPrivateSpaceLocked))
-            if (!currentPrivateSpaceLocked) {
-                currentPrivateSpaceApps?.let { combined.addAll(it) }
-            }
+        if (flag == Constants.FLAG_LAUNCH_APP && !folderController.isInsideFolder && psRows.isNotEmpty()) {
+            combined.addAll(psRows)
         }
 
         if (resetScroll) {
@@ -418,8 +457,6 @@ class AppDrawerFragment : BaseFragment() {
             adapter.setAppList(combined, Runnable { scrollListToTop() })
         } else {
             adapter.setAppList(combined)
-            val query = binding.search.query
-            if (query.isNotEmpty()) adapter.filter.filter(query)
         }
     }
 
@@ -442,13 +479,17 @@ class AppDrawerFragment : BaseFragment() {
     private fun onFolderChanged(resetScroll: Boolean = false) {
         val insideFolder = folderController.isInsideFolder
         adapter.folderContext = insideFolder
+        adapter.cancelAutoLaunch()
+        // Evita filtrar con la lista anterior mientras se limpia la búsqueda
         if (binding.search.query.isNotEmpty()) {
-            // Evita filtrar con la lista anterior mientras se limpia la búsqueda
             suppressQueryFilter = true
             binding.search.setQuery("", false)
             suppressQueryFilter = false
         }
-        lastAcceptedQuery = ""
+        showCalculation(null)
+        // Sincroniza DrawerSearch.query y cancela cualquier auto-launch pendiente
+        adapter.onQueryChanged("", false)
+        if (insideFolder) ensureHiddenAppsLoaded()
         updateSearchHint()
         folderBackCallback?.isEnabled = folderController.canHandleBack()
         updateCombinedAppList(resetScroll)
@@ -498,21 +539,6 @@ class AppDrawerFragment : BaseFragment() {
         )
     }
 
-    private fun hasSearchMatch(query: String): Boolean {
-        if (query.isBlank()) return true
-        val source = adapter.searchCorpus ?: adapter.appsList
-        if (source.isEmpty()) return true
-        return source.any { app ->
-            app !is AppModel.PrivateSpaceHeader
-                    && app.appPackage.isNotEmpty()
-                    && appLabelMatches(app.appLabel, query)
-        }
-    }
-
-    private fun vibrateNoMatch() {
-        requireContext().vibrateTap(durationMs = 40L, useTick = false)
-    }
-
     private fun updateSearchHint() {
         binding.searchRow.visibility = View.VISIBLE
         val folderName = folderController.currentFolderName()
@@ -555,6 +581,7 @@ class AppDrawerFragment : BaseFragment() {
 
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                 super.onScrollStateChanged(recyclerView, newState)
+                if (recyclerView.findFocus()?.id == R.id.etAppRename) return
                 when (newState) {
 
                     RecyclerView.SCROLL_STATE_DRAGGING -> {
@@ -596,6 +623,11 @@ class AppDrawerFragment : BaseFragment() {
         updateCombinedAppList()
         if (folderController.isInsideFolder) ensureHiddenAppsLoaded()
         binding.search.showKeyboard(shouldAutoShowKeyboard())
+    }
+
+    override fun onPause() {
+        adapter.cancelAutoLaunch()
+        super.onPause()
     }
 
     override fun onStop() {

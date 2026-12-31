@@ -37,13 +37,13 @@ Configuración esperada:
 - `origin`: repositorio del fork personalizado.
 - `upstream`: repositorio original de Olauncher.
 
-### Estado actual (2026-12-08)
+### Estado actual (2026-12-30)
 
 - `origin`: `https://github.com/ryosoftware/Olauncher.git` (fork).
-- No existe remoto `upstream`; el repositorio original es `https://github.com/tanujnotes/Olauncher.git`.
-- Rama `master` en `6192b69` (tag `v6.11.5-6`), 25 commits por delante de `2606973`.
-- Última sincronización: merge `fbad0fd` (2026-11-20), que integra upstream hasta `480d897` (PR #791).
-- El árbol de trabajo está limpio; no hay cambios propios sin commit.
+- `upstream`: `https://github.com/tanujnotes/Olauncher` (remoto ya configurado).
+- Rama `master` en `71e3f25` (merge del 2026-12-26 que integró `0cc0a38`); versión `v6.11.5-11` (`versionCode 117`).
+- Última sincronización completada en Git: merge `71e3f25` (integra `0cc0a38`; anteriormente `fbad0fd` integró `480d897`).
+- Sincronización en curso a 2026-12-30: merge de `upstream/master` `abef86a` en el árbol de trabajo. Los 8 archivos que tuvieron conflicto ya están resueltos en el working tree sin marcadores, pero **siguen sin `git add`** (aparecen como `UU` en el índice a la espera de que el usuario marque y confirme el merge). Las rutas de documentación (`fork-docs/`) tienen cambios adicionales sin `git add`.
 
 Antes de la primera sincronización:
 
@@ -244,7 +244,39 @@ Mantener un historial de las operaciones de sincronización.
 |---|---|---|---|---|
 | 2026-11-10 | `2606973` | `0dc1c57` | Sin sincronizar | Base del fork; 9 commits propios; hay cambios locales pendientes |
 | 2026-11-20 | `480d897` | `fbad0fd` | Merge realizado | Integrados `51bd5b2` y PR #791 (solo `fastlane/`); sin conflictos |
-| 2026-12-08 | `480d897` | `6192b69` | Sin cambios nuevos | `origin` al día con el fork; sigue faltando el remoto `upstream` |
+| 2026-12-08 | `480d897` | `6192b69` | Sin cambios nuevos | `origin` al día con el fork; entonces faltaba el remoto `upstream` (ya configurado) |
+| 2026-12-26 | `0cc0a38` | `71e3f25` | Merge realizado (por el usuario) | Merge intermedio previo a esta sesión; incluye MOD-016 (`d8061a3`), MOD-017 (`c828508`) y MOD-018 (`0eda2f0`, `f7fe53c`, `0fa8b1b`). |
+| 2026-12-30 | `abef86a` (`upstream/master`) | Pendiente del commit del usuario (`HEAD` previo `71e3f25`) | Merge en curso; conflictos resueltos en el working tree, **sin `git add`** | Merge-base `0cc0a38`. 8 archivos en conflicto: `README.md`, `MainActivity.kt`, `HomeFragment.kt`, `AppDrawerAdapter.kt`, `AppDrawerFragment.kt`, `strings.xml`, `fragment_app_drawer.xml` y `layout-land/fragment_app_drawer.xml`. MOD-016 retirada por decisión de producto. Tests (72) y `assembleDebug` en verde; lint con los mismos 31 errores que upstream puro. |
+
+### 11.1 Decisiones y lecciones aprendidas en la sincronización con `abef86a` (2026-12-30)
+
+**Contenido de upstream incorporado (`0cc0a38..abef86a`, 18 commits sin contar merges):**
+- Calculadora en la búsqueda del App Drawer (#816, `3ccd00a`): `Calculator.kt`, vista `calculationResult` en ambos layouts del App Drawer y estilo `CalculationResult` en `styles.xml`. El `LinearLayout` contenedor de `calculationResult` + `recyclerView` sustituye al `FrameLayout` de MOD-012; `recyclerView` sigue siendo nieto del root con `animateLayoutChanges="true"`, por lo que MOD-012 se mantiene cumplido sin superponer el resultado del cálculo.
+- Apertura del App Drawer con tecla Menu (#472, `07df508`) e intent `app.olauncher.action.OPEN_APP_DRAWER` (#712, `33b99bb`), documentados en `README.md`.
+- Refresco de apps ocultas al deshabilitar/rehabilitar apps (#306, `99be5de`).
+- Insets de la barra de búsqueda sin teñir la status bar (#796, `7be7884`), campos de renombrado por encima del teclado (#410, `a786b91`) y TalkBack / content descriptions (#808, `213fc5a`). En `HomeFragment.setHomeAppText` se pone `contentDescription = null` antes de la rama de carpetas (`folderRepository.folderName`, con `showEmptySlot` si la carpeta ya no existe).
+- Tema/color consistentes (#793, `7d1deaf`, `setPlainWallpaperByTheme` en `SettingsFragment`), etiqueta de wallpaper con wrap (#800), tamaño de texto de teléfono hasta 2× con pulsación larga en `+` (#804) y apóstrofes tipográficos en búsqueda (#812, ya presente en `separatorsRegex` de `AppSearchMatcher`).
+- Evitar filas duplicadas al ocultar apps (#794, `52299fa`): `appsList` pasa a `private` e inmutable y `appHideListener` deja de recibir `position` ni mutar `appFilteredList`.
+- Búsqueda de Private Space y ajuste de ocultar bloqueado (#790, `2c255ea`): `MainViewModel.privateSpaceRows` (`[header]` bloqueado o `header + apps` desbloqueado; `PrivateSpaceHeader.hiddenUntilSearched` y `user = handle` del perfil privado) sustituye a `privateSpaceAvailable`, `privateSpaceLocked` y `privateSpaceApps`. `AppDrawerFragment` ahora observa `privateSpaceRows` y **ya no construye `PrivateSpaceHeader` manualmente**; `filterRows` del adapter gestiona `hiddenUntilSearched` y `matchesPrivateSpaceLabel`.
+- Anti doble lanzamiento por búsquedas obsoletas (#802, `332aaf0`): nueva clase `DrawerSearch` (`query`, `changeQuery`, `consumeAutoLaunch`, `cancelAutoLaunch`), guardas `!isResumed || currentDestination != R.id.appListFragment` en click y submit, `closeDrawer()` con `popBackStack(R.id.appListFragment, true)` y `adapter.cancelAutoLaunch()` en `onPause`/`onFolderChanged`. Tests `DrawerSearchTest` incluidos.
+- SetupProvider comparte ajustes compatibles con Pro Launcher en el primer setup (`64e18e1`), categorías de Ajustes (`0a22031`), traducciones al urdu (#806) e indonesio (`460eb89`). `SetupProvider` dispara `ExportedContentProvider` en lint, pero ya viene de upstream.
+
+**Retirada de MOD-016 (decisión de producto explícita del usuario):**
+- Se comprobó con una simulación 3-way fuera del repo que los conflictos de `AppDrawerFragment` se producían **también sin MOD-016**, por lo que no se retiró para facilitar el merge.
+- Se retiró porque choca funcionalmente con cuatro cambios de upstream a la vez: (1) rechaza expresiones de la calculadora #816 (`12+34`) por no ser etiquetas de apps; (2) rompe el desbloqueo de Private Space por búsqueda #790 (excluía `PrivateSpaceHeader` y no usaba `matchesPrivateSpaceLabel`); (3) no compila tras #794 porque `hasSearchMatch` leía `adapter.appsList` (ahora `private`); y (4) al revertir el texto del `SearchView` desincroniza `query` de `DrawerSearch` (#802) y puede disparar auto-launch inconsistente.
+- Se eliminaron `lastAcceptedQuery`, `hasSearchMatch()`, `vibrateNoMatch()` y las llamadas a `appLabelMatches` propias de MOD-016 en el fragmento. **Se conservaron** `android.permission.VIBRATE` y `Context.vibrateTap` porque los usan MOD-017 y MOD-018.
+
+**Cómo se adaptaron los MODs conservados sobre la estructura nueva de upstream:**
+- `AppDrawerAdapter` conserva de upstream `ListAdapter` + `DIFF_CALLBACK`, `Filter` interno `appFilter` con `Matches` y `DrawerSearch`, y añade del fork `folderContext`, `onFolderAction`, `folderRemoveLabel`, `searchCorpus`, `listVersion` y `onCommitted: Runnable?` en `setAppList`. `publishResults` ejecuta los callbacks de commit pendientes dentro del callback de `submitList` (mantiene el scroll post-commit de MOD-005).
+- MOD-011 (búsqueda recursiva) sobre `filterRows` de upstream: con query no vacía `matches` se calcula sobre `searchCorpus ?: rows` excluyendo `PrivateSpaceHeader`, filas dummy (`appPackage.isEmpty()`) y aplicando `appLabelMatches`; la sección de Private Space se toma siempre de las filas visibles (`rows`), nunca del corpus, para no duplicarla ni sacar apps de PS ocultas dentro de carpetas cuando PS está bloqueado. Ojo: `header.user` es el `UserHandle` del perfil privado (`handle`), no el personal; por eso `matches.filterNot { it.user == header.user }` solo quita de `matches` las apps de PS que ya vienen al final y **respeta las carpetas** (cuyo `user` es el personal).
+- MOD-014 adaptada: `appsList` es inmutable y cada `setAppList` crea una referencia nueva (`apps + dummy`); la guarda de `publishResults` exige `matches.source === appsList`, mismo `corpus`, `version == listVersion.get()` y `query == search.query`. La antigua guarda «ignorar vacío con query vacía» ya no hace falta porque con query vacía `filterRows` siempre incluye la fila dummy de padding.
+- Carpetas y auto-launch: `autoLaunch()` exige `appPackage.isNotEmpty()` y `!isFolderMarker(appPackage)` para no abrir carpetas automáticamente (las carpetas usan `folder:<id>` no vacío). `launchFirstInList()` (Enter explícito) sí abre la carpeta si es el primer resultado, como en HEAD. `DrawerSearch` reemplaza a los flags manuales `allowAutoLaunch`/`autoLaunchedQuery`/`isBangSearch` (que se eliminaron), manteniendo las exclusiones de `!` y espacio inicial.
+- Apps ocultas en carpetas al ocultar desde la raíz: upstream cambió `appHideListener` para llamar `viewModel.getHiddenApps()` solo cuando `flag == FLAG_HIDDEN_APPS`. Eso rompería la especificación de carpetas (`FOLDER_FEATURE.md` 16.6: «Ocultar una aplicación en la vista principal no elimina sus referencias dentro de carpetas»), porque el contenido de carpeta se resuelve con `currentHiddenApps`. Se conserva la llamada incondicional a `getHiddenApps()` del fork y el observer de `hiddenApps` ignora `null` (valor transitorio que publica `getHiddenApps()` al recargar) para que las apps ocultas dentro de carpetas no parpadeen.
+
+**Lecciones de verificación:**
+1. Medir `lintDebug` tanto en `HEAD` como en `MERGE_HEAD` puros (se hizo con `git archive` en `/tmp/opencode`, sin tocar el repo) antes de atribuir errores de lint al merge: `HEAD` daba 22 errores / 107 avisos y upstream puro `abef86a` ya da **31 errores / 110 avisos**. Los 9 errores adicionales son de upstream sin baseline: 2 `NewApi` por `android:paddingHorizontal`/`paddingVertical` en `styles.xml` `CalculationResult` (API 26, minSdk 24) y 7 `MissingTranslation` (`lock_layout_description`, `all_apps`, `select_an_app`, `cannot_hide_pinned_shortcuts`, `settings`, `private_space_lock`, `private_space_unlock`). Los 31 errores del merge resultante son exactamente los mismos 31 de upstream puro.
+2. No fiarse de los auto-merges silenciosos: conviene cruzar todas las líneas añadidas por upstream (`git diff merge-base..MERGE_HEAD`) contra el working tree para detectar líneas revertidas sin marcador. Así se confirmó que `SettingsFragment.kt` auto-fusionó correctamente (sus diffs respecto a `HEAD` son cambios de upstream: `labelSettings()`, `setPlainWallpaperByTheme`, quitar `getHiddenApps()` de `showHiddenApps()` porque `AppDrawerFragment` ya lo llama en `FLAG_HIDDEN_APPS`, etc.), y que el `footer` con `tanuj_github` era una decisión previa del fork (anterior al merge-base `0cc0a38`), no una pérdida de este merge.
+3. Orden de resolución que funcionó bien: bloques pequeños primero (`strings.xml`, `HomeFragment.kt`, layouts, `MainActivity.kt`, `README.md`) y núcleo (`AppDrawerAdapter.kt`, `AppDrawerFragment.kt`) al final, sobrescribiendo limpio el adapter/fragment con una fusión consciente en vez de editar 8–9 bloques con marcadores.
 
 ## 12. Recuperación y reversión
 
@@ -330,18 +362,39 @@ El resto de la funcionalidad está aislado en `app/src/main/java/app/olauncher/f
 especialmente los enlaces con `AppModel`, `Prefs`, `MainViewModel` y el ciclo de vida de
 `MainActivity` (el launcher vuelve a Home en `onStop`).
 
-Estado de referencia para la validación:
+Estado de referencia para la validación (tras la sincronización con `abef86a`, pendiente de commit):
 
-- 54 pruebas unitarias.
-- `assembleDebug` correcto; `assembleRelease` correcto en la validación anterior.
-- Lint con 22 errores y 107 avisos preexistentes; sin hallazgos nuevos en carpetas, backup ni en
-  las clases modificadas por MOD-010/MOD-011/MOD-012/MOD-013.
-- Búsqueda recursiva en carpetas y subcarpetas; barra visible dentro de carpetas.
+- **72 pruebas unitarias** (`testDebugUnitTest`: 0 fallos, 0 errores, 0 omitidas), incluidas las de
+  carpetas, backup y las nuevas de upstream (`CalculatorTest`, `DrawerSearchTest`,
+  `AppSearchMatcherTest`, `LauncherThemeTest`).
+- `assembleDebug` correcto; `assembleRelease` correcto en una validación anterior (no ejecutado en
+  esta sync).
+- Lint con **31 errores y 112 avisos** tras la sync (antes del merge eran 22 errores y 107 avisos).
+  Los **31 errores son idénticos a los de upstream puro `abef86a`** (medido en copia limpia con
+  `git archive`: upstream `abef86a` da 31/110). Los 9 errores extra respecto a HEAD previo vienen
+  de upstream: 2 `NewApi` de `android:paddingHorizontal/Vertical` en `styles.xml` (`CalculationResult`,
+  API 26 con minSdk 24) y 7 `MissingTranslation` de strings de upstream (`lock_layout_description`,
+  `all_apps`, `select_an_app`, `cannot_hide_pinned_shortcuts`, `settings`, `private_space_lock`,
+  `private_space_unlock`). Los 2 avisos extra respecto a upstream puro son recursos preexistentes
+  del fork (`Overdraw` de `adapter_folder_picker_row.xml` y `UnusedResources` de
+  `new_app_minimal_todo_lists`). Sin errores de lint en `AppDrawerAdapter.kt`, `AppDrawerFragment.kt`,
+  `MainActivity.kt`, `folders/` ni `backup/`.
+- Búsqueda recursiva en carpetas y subcarpetas sobre el `filterRows`/`DrawerSearch` de upstream;
+  barra visible dentro de carpetas. `appLabelMatches` admite diacríticos y separadores. Auto-launch
+  solo tras edición real de query (no refrescos, no `!`, no espacio inicial, no IME componiendo CJK) y
+  **nunca abre carpetas automáticamente**. MOD-016 (rechazo de input sin coincidencias) **retirada**.
+- Calculadora en búsqueda (#816) integrada con carpetas: las expresiones (`isCalculationInput`)
+  muestran `calculationResult` y desactivan auto-launch sin romper el corpus recursivo; Enter copia
+  el resultado. Private Space (#790) usa `viewModel.privateSpaceRows` y `matchesPrivateSpaceLabel`,
+  solo en la raíz (`!folderController.isInsideFolder`), sin construir cabeceras manuales.
 - Teclado automático en carpetas controlado por `FOLDERS_SHOW_KEYBOARD_IN_FOLDERS` (por defecto
-  `false`) además de `autoShowKeyboard`.
+  `false`) además de `autoShowKeyboard` (y además respeta la regla de upstream de mostrarlo en
+  `onStart` mediante `showKeyboard(shouldAutoShowKeyboard())`).
 - Backup/restore manual en JSON que copia todo `SharedPreferences` (`FOLDERS_DATA` incluido) y
   sustituye la configuración al restaurar.
 - El selector SAF de backup/restore usa `MainActivity.setKeepScreenOnStop` para que `onStop` no
-  devuelva a Home mientras el fragmento espera el resultado.
-- Pinned-shortcuts: Android solo entrega al launcher los fijados por él mismo.
+  devuelva a Home mientras el fragmento espera el resultado; `onStart` lo resetea a `false` junto
+  con el chequeo de `launcherRestartTimestamp` de upstream.
+- Pinned-shortcuts: Android solo entrega al launcher los fijados por él mismo; no se pueden ocultar
+  (toast `cannot_hide_pinned_shortcuts` de upstream) y dentro de carpetas solo se retiran de ella.
 

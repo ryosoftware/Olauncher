@@ -749,6 +749,14 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
   permitir la búsqueda recursiva.
 - La búsqueda incluye el contenido de las carpetas del nivel actual y de todas sus subcarpetas,
   incluidas las filas de carpeta de esos subniveles. Los resultados son una lista plana sin ruta.
+  Usa `appLabelMatches` de upstream (ignora diacríticos, separadores y apóstrofes tipográficos)
+  y el auto-launch de `DrawerSearch` (solo en edición nueva, nunca al refrescar la lista; el
+  auto-launch nunca abre carpetas, que solo se abren con tap o Enter explícito). Las apps de
+  Private Space solo participan en la búsqueda cuando el espacio privado está desbloqueado.
+- La calculadora de upstream (#816) se muestra encima de la lista cuando la consulta es una
+  expresión aritmética y en ese caso no se filtra como búsqueda ni se auto-lanza (`isCalculationInput`).
+  MOD-016 (rechazar caracteres sin coincidencias) fue **retirada** en la sincronización con
+  `abef86a` por decisión de producto (ver `FORK_MAINTENANCE.md`).
 - `showKeyboardInFolders` (clave `FOLDERS_SHOW_KEYBOARD_IN_FOLDERS`) permite mostrar el teclado
   automáticamente dentro de carpetas, combinada con `autoShowKeyboard`. Por defecto `false`.
 - No se ha añadido interfaz para `allowDuplicateItems`, `showFoldersFirst` ni
@@ -764,22 +772,27 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
 - La pila de navegación no se conserva ante recreación por cambio de configuración.
 - Las referencias a apps desinstaladas o shortcuts desanclados se toleran y se ignoran.
 - Solo hay traducciones nuevas en inglés y español; el resto de locales usa inglés.
-- Persisten 22 errores y 107 avisos de lint preexistentes ajenos a las carpetas.
+- Tras la sincronización con upstream `abef86a` (merge pendiente de commit a 2026-12-30), lint
+  reporta 31 errores y 112 avisos. Los 31 errores son exactamente los mismos que reporta upstream
+  `abef86a` puro (medido con `lintDebug` en una copia limpia); no hay errores de lint en carpetas.
 
 ## Pruebas
 
-- 54 pruebas unitarias, incluidas las de recorrido de subárboles para la búsqueda y las de
-  serialización del backup.
-- `assembleDebug` correcto tras MOD-012 y MOD-013; `assembleRelease` correcto en la validación
-  anterior.
+- 72 pruebas unitarias (0 fallos, 0 errores), incluidas las de recorrido de subárboles para la
+  búsqueda, serialización del backup y las incorporadas desde upstream (`CalculatorTest`,
+  `DrawerSearchTest`, `AppSearchMatcherTest`, `LauncherThemeTest`).
+- `assembleDebug` correcto en la sincronización con `abef86a` (2026-12-30).
 - Pruebas manuales de creación, selección, anidamiento, renombrado, retirada, escritorio, swipe,
   persistencia y navegación.
-- Pendiente una pasada completa de aceptación, la validación manual de MOD-010/MOD-011 y las
-  pruebas manuales de backup/restore.
+- Pendiente una pasada completa de aceptación tras la sincronización con `abef86a` (búsqueda
+  recursiva junto a la calculadora y a Private Space de upstream, auto-launch y apps ocultas en
+  carpetas), la validación manual de MOD-010/MOD-011 y las pruebas manuales de backup/restore.
 
 ## Commits de referencia
 
 `7a7eb43`, `163128b`, `095ba5c`, `452cd3d`, `2b6c64f`, `c55f5a9`, `dac1090`, `6fc1019`,
 `0dc1c57`, `c1ea348`, `3836b32` (MOD-010/MOD-011), `5719143` (MOD-012), `b3b8b86` (documentación),
-`107ee5b` (MOD-013), `8994e2f` (MOD-014), `6192b69` (MOD-015).
-El merge de upstream está en `fbad0fd` (integra `480d897`).
+`107ee5b` (MOD-013), `8994e2f` (MOD-014), `6192b69` (MOD-015), `d8061a3` (MOD-016, **retirada**
+en la sincronización con `abef86a`), `c828508` (MOD-017), `0eda2f0`/`f7fe53c`/`0fa8b1b` (MOD-018).
+Los merges de upstream previos están en `fbad0fd` (integra `480d897`) y `71e3f25` (integra
+`0cc0a38`). El merge de `abef86a` queda pendiente del commit del usuario.

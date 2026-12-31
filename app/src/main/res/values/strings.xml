@@ -2,7 +2,12 @@
     <string name="app_name" translatable="false">Olauncher</string>
     <string name="github" translatable="false">Github</string>
     <string name="tanuj_github" tools:ignore="MissingTranslation">This version contains modifications to the original project from Tanuj M.</string>
-    <string name="lock_layout_description" translatable="false">lock layout description to be used a unique id to lock screen</string>
+    <string name="lock_layout_description">Lock screen</string>
+    <string name="all_apps">All apps</string>
+    <string name="select_an_app">Please select an app</string>
+    <string name="cannot_hide_pinned_shortcuts">Hiding pinned shortcuts is not supported</string>
+    <string name="settings">Settings</string>
+    <string name="accessibility_label_value" translatable="false">%1$s, %2$s</string>
     <!-- Home button for recents feature disabled -->
     <!-- <string name="recents_layout_description" translatable="false">recents layout description to be used a unique id to show recent apps</string> -->
     <string name="olauncher_pro" translatable="false">Olauncher Pro</string>
@@ -104,6 +109,7 @@
     <string name="support_olauncher_message">Every time you buy something using our link, we get a small commission. Please save the link and use it whenever you shop online.\nThank you!</string>
     <string name="open">Open link</string>
     <string name="copy">Copy</string>
+    <string name="calculation_result" translatable="false">=\u00a0\u00a0%1$s</string>
     <string name="close">Close</string>
     <string name="not_now">Not now</string>
     <string name="public_roadmap">Olauncher public roadmap</string>
@@ -167,12 +173,14 @@
     <string name="alignment_changed">Alignment changed ✅</string>
     <string name="home_screen">Home screen</string>
     <string name="hey">Hey</string>
-    <string name="more_features">More features…</string>
+    <string name="more_features">Widgets, folders, and more...</string>
     <string name="new_year_wish">Here\'s to a year better than any before. Happy new year!</string>
     <string name="new_year_wish_1">It doesn’t matter how January went. You still have the rest of the year to do better than ever.</string>
     <string name="cheers">Cheers!</string>
     <string name="notification_bar">Notification bar</string>
     <string name="private_space">Private space</string>
+    <string name="private_space_lock">Lock private space</string>
+    <string name="private_space_unlock">Unlock private space</string>
     <string name="invalid_pin_request">Invalid pin request</string>
     <string name="widgets_not_supported">Widgets are not supported</string>
     <string name="pin_action_not_supported">This pin action is not supported</string>
