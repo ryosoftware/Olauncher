@@ -38,12 +38,12 @@ Datos comprobados en Git y en la configuración real del proyecto a 2026-12-30.
 | Rama principal de desarrollo | `master` |
 | Rama de upstream | `upstream/master` (remoto `upstream` ya configurado, además de `origin`) |
 | Commit original de referencia | `2606973` (v6.11.5) |
-| Último commit de upstream integrado | `abef86a` (`upstream/master`, 2026-12-30; **merge en curso en el árbol de trabajo, pendiente de commit del usuario**). El merge previo `71e3f25` (2026-12-26) ya integró `0cc0a38` y antes `fbad0fd` integró `480d897`. |
-| Commit actual del fork (HEAD previo al merge en curso) | `71e3f25` (merge de `0cc0a38`; contiene MOD-018 en `0eda2f0`, `f7fe53c` y `0fa8b1b`) |
+| Último commit de upstream integrado | `abef86a` (`upstream/master`, 2026-12-30; merge `4620c6d`). El merge previo `71e3f25` (2026-12-26) ya integró `0cc0a38` y antes `fbad0fd` integró `480d897`. |
+| Merge de la última sincronización | `4620c6d` (primer padre `71e3f25`); los cambios posteriores están en el historial (sección 10) |
 | Lenguaje principal | Kotlin |
-| Sistema de construcción | Gradle 8.9.1, Android Gradle Plugin 8.9.1 |
+| Sistema de construcción | Gradle 8.11.1, Android Gradle Plugin 8.9.1 |
 | SDK | compileSdk 36, minSdk 24, targetSdk 36 |
-| Versión actual en el árbol de trabajo | versionCode 117, versionName `v6.11.5-11` |
+| Versión actual en el árbol de trabajo | versionCode 117, versionName `v6.11.5-12` |
 
 `origin` apunta al repositorio del fork (`ryosoftware/Olauncher`) y `upstream` al original (`tanujnotes/Olauncher`). Durante la sincronización de `abef86a` se retiró **MOD-016** por decisión de producto (incompatibilidad funcional con la calculadora #816, el desbloqueo de Private Space por búsqueda #790, el `appsList` privado de #794 y `DrawerSearch` #802); el ID se conserva reservado en el registro. Todos los demás MODs se mantienen. Los commits de esta sincronización los realiza el usuario.
 
@@ -76,18 +76,18 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 | MOD-013 | Backup/restore manual de ajustes en JSON | Implementada; validación manual pendiente | `backup/PrefsBackup.kt`, `backup/BackupRestoreController.kt`, `SettingsFragment.kt`, layouts, strings, tests | `107ee5b` |
 | MOD-014 | Evitar que el App Drawer quede vacío al volver del selector de carpetas | Implementada; validación manual pendiente | `AppDrawerAdapter.kt` | `8994e2f` (adaptada en la sync con `abef86a`) |
 | MOD-015 | Escalar el indicador de carpeta con el tamaño de texto | Implementada; validación manual pendiente | `AppDrawerAdapter.kt` | `6192b69` |
-| MOD-016 | Rechazar entrada de búsqueda sin coincidencias en el App Drawer | **Retirada** por decisión de producto en la sync con `abef86a` (incompatible con #816, #790, #794 y #802). ID reservado. El permiso `VIBRATE` se conserva para MOD-017/018 | `AppDrawerFragment.kt` (se conserva `VIBRATE` en `AndroidManifest.xml` para otros MODs) | `d8061a3` (retirada en merge pendiente de commit) |
+| MOD-016 | Rechazar entrada de búsqueda sin coincidencias en el App Drawer | **Retirada** por decisión de producto en la sync con `abef86a` (incompatible con #816, #790, #794 y #802). ID reservado. El permiso `VIBRATE` se conserva para MOD-017/018 | `AppDrawerFragment.kt` (se conserva `VIBRATE` en `AndroidManifest.xml` para otros MODs) | `d8061a3` (retirada en `4620c6d`) |
 | MOD-017 | Vibración háptica al abrir el App Drawer con swipe up | Implementada; validación manual pendiente | `helper/Extensions.kt`, `ui/HomeFragment.kt`, `AndroidManifest.xml` | `c828508` |
 | MOD-018 | Vibración háptica sutil al tocar elementos de lista/escritorio | Implementada; validación manual pendiente | `ui/AppDrawerAdapter.kt`, `ui/HomeFragment.kt`, `folders/FolderPickerAdapter.kt` | `0eda2f0`, `f7fe53c` (`EFFECT_TICK`), `0fa8b1b` (fila completa en Home) |
 | MOD-019 | Raíz del cajón según carpetas alcanzables y conservación de carpetas en huecos ocultos o gestos desactivados | Implementada; validada por el usuario | `folders/FolderDrawerController.kt`, `folders/FolderRepository.kt`, tests | `a0e150c` |
 | MOD-020 | Apps y pinned-shortcuts en un número ilimitado de carpetas | Implementada; validada por el usuario | `folders/FolderRepository.kt`, `folders/FolderStore.kt`, tests | `a0e150c` |
 | MOD-021 | Casilla «Conservar también en esta carpeta» en el selector (mover o copiar) | Implementada; validada por el usuario | `folders/FolderPickerFragment.kt`, `folders/FolderRepository.kt`, `res/layout/folder_picker_keep.xml`, `strings_folders.xml`, tests | `79c48e4` |
-| MOD-022 | Cerrar el diálogo «Nueva carpeta» al destruirse el selector | Implementada; validación manual pendiente | `folders/FolderPickerFragment.kt`, `folders/FolderDialogs.kt` | `3bf218f` |
-| MOD-023 | Datos de carpetas ilegibles: no vaciar huecos ni gestos y conservar una copia | Implementada; validación manual pendiente | `folders/FolderRepository.kt`, `ui/HomeFragment.kt`, tests | `3e759fc` |
-| MOD-024 | Búsqueda: recuperar las apps del espacio privado y todas las entradas de un paquete | Implementada; validación manual pendiente | `folders/FolderDrawerController.kt`, tests | `02d83bb` |
-| MOD-025 | Resultados de carpetas: orden alfabético, «Quitar» en subcarpetas y todas las entradas de un paquete al abrir la carpeta | Implementada; validación manual pendiente | `folders/FolderDrawerController.kt`, `ui/AppDrawerAdapter.kt`, tests | `96416e0` |
-| MOD-026 | Reglas de carpetas: no ofrecerlas en reloj, calendario y tiempo de uso, y nombres únicos al moverlas | Implementada; validación manual pendiente | `folders/FolderDrawerController.kt`, `folders/FolderStore.kt`, `folders/FolderPickerFragment.kt`, tests | `9d983a2` |
-| MOD-027 | Carpetas en Inicio: Atrás tras el selector y renombrar un hueco | Implementada; validación manual pendiente | `folders/FolderDrawerController.kt`, `ui/AppDrawerFragment.kt`, tests | `70c7f4a` |
+| MOD-022 | Cerrar el diálogo «Nueva carpeta» al destruirse el selector | Implementada; validada por el usuario | `folders/FolderPickerFragment.kt`, `folders/FolderDialogs.kt` | `3bf218f` |
+| MOD-023 | Datos de carpetas ilegibles: no vaciar huecos ni gestos y conservar una copia | Implementada; validada por el usuario | `folders/FolderRepository.kt`, `ui/HomeFragment.kt`, tests | `3e759fc` |
+| MOD-024 | Búsqueda: recuperar las apps del espacio privado y todas las entradas de un paquete | Implementada; validada por el usuario | `folders/FolderDrawerController.kt`, tests | `02d83bb` |
+| MOD-025 | Resultados de carpetas: orden alfabético, «Quitar» en subcarpetas y todas las entradas de un paquete al abrir la carpeta | Implementada; validada por el usuario | `folders/FolderDrawerController.kt`, `ui/AppDrawerAdapter.kt`, tests | `96416e0` |
+| MOD-026 | Reglas de carpetas: no ofrecerlas en reloj, calendario y tiempo de uso, y nombres únicos al moverlas | Implementada; validada por el usuario | `folders/FolderDrawerController.kt`, `folders/FolderStore.kt`, `folders/FolderPickerFragment.kt`, tests | `9d983a2` |
+| MOD-027 | Carpetas en Inicio: Atrás tras el selector y renombrar un hueco | Implementada; validada por el usuario | `folders/FolderDrawerController.kt`, `ui/AppDrawerFragment.kt`, tests | `70c7f4a` |
 
 ### Detalles relevantes
 
@@ -157,6 +157,9 @@ Comprobado con `git diff 2606973..HEAD` y el árbol de trabajo.
 | `ui/AppDrawerAdapter.kt` | Carpetas / haptics | Sobre la base `ListAdapter`+`DrawerSearch`+`filterRows`+calculadora de upstream: indicador chevron escalado (MOD-015), acciones de carpeta y etiquetas dinámicas, corpus de búsqueda recursiva (`searchCorpus`, MOD-011), filtro versionado con listas inmutables y callback post-commit (MOD-014/MOD-005), exclusión de carpetas del auto-launch, `setAppList` sin mutar y vibración sutil al tocar fila (MOD-018) | Alto |
 | `ui/AppDrawerFragment.kt` | Carpetas / búsqueda | Navegación por carpetas, selector, teclado en carpetas (MOD-010), `privateSpaceRows` de upstream + `extraApps` y corpus recursivo (MOD-007/MOD-011), scroll post-commit (MOD-005/MOD-014), `keepRenameVisible` (#410) y guards #802. **MOD-016 retirada**; la vibración de MOD-017 vive en `HomeFragment` | Alto |
 | `ui/HomeFragment.kt` | Carpetas / vibración | Carpetas en escritorio y swipe (con rama `isFolderMarker` en `setHomeAppText` junto a `contentDescription = null` de #808); vibración al abrir el drawer (MOD-017) y vibración sutil al tocar elementos del escritorio (MOD-018) | Medio |
+| `listener/ViewSwipeTouchListener.kt` | Inicio / haptics | Doble toque para bloquear sobre los huecos (`doubleTapEnabled`), con el toque simple confirmado (MOD-018) | Medio |
+| `res/layout/fragment_home.xml` y `layout-land/...` | Inicio | Huecos a ancho completo para que toda la fila sea pulsable (MOD-018) | Medio |
+| `data/Constants.kt`, `res/values/strings.xml` y `values-es-rES` | Ajustes | URL de GitHub del fork y texto de atribución `tanuj_github` | Bajo |
 | `folders/FolderPickerAdapter.kt` | Carpetas / haptics | Selector de carpetas; vibración sutil al tocar destino/acciones (MOD-018) | Bajo |
 | `app/src/main/AndroidManifest.xml` | App Drawer / haptics | Permiso `VIBRATE` para MOD-017 y MOD-018 (conservado tras retirar MOD-016). Auto-fusionado con intents de upstream (Menu key / `OPEN_APP_DRAWER` en `MainActivity`) | Bajo |
 | `res/layout/adapter_app_drawer.xml` | Carpetas | Celda «Carpeta» (`appFolder` junto a las acciones de upstream) | Medio |
@@ -171,7 +174,7 @@ Comprobado con `git diff 2606973..HEAD` y el árbol de trabajo.
 | `res/layout/folder_picker_keep.xml` | Carpetas | Casilla del selector (MOD-021) | Bajo |
 | `gradle/libs.versions.toml`, `app/build.gradle` | Backup/restore | `org.json` solo para pruebas JVM | Bajo |
 
-MOD-010 y MOD-011 en `3836b32`; MOD-012 en `5719143`; MOD-009 en `c1ea348`; MOD-013 en `107ee5b`; MOD-014 en `8994e2f`; MOD-015 en `6192b69`. MOD-016 se introdujo en `d8061a3` y está **retirada** en el merge con `abef86a` (pendiente de commit del usuario). MOD-017 está confirmada en `c828508`. MOD-018 está confirmada en `0eda2f0`, `f7fe53c` (`EFFECT_TICK`) y `0fa8b1b` (fila completa tappable en Home), integrada en `HEAD` mediante el merge `71e3f25`; su validación manual sigue pendiente.
+MOD-010 y MOD-011 en `3836b32`; MOD-012 en `5719143`; MOD-009 en `c1ea348`; MOD-013 en `107ee5b`; MOD-014 en `8994e2f`; MOD-015 en `6192b69`. MOD-016 se introdujo en `d8061a3` y está **retirada** en el merge `4620c6d`. MOD-017 está confirmada en `c828508`. MOD-018 está confirmada en `0eda2f0`, `f7fe53c` (`EFFECT_TICK`) y `0fa8b1b` (fila completa tappable en Home), integrada en `HEAD` mediante el merge `71e3f25`; su validación manual sigue pendiente.
 
 ## 8. Pruebas y prevención de regresiones
 
@@ -235,7 +238,7 @@ Resultados reales (2026-12-21, tras MOD-018):
 - `lintDebug`: no ejecutado en esta pasada.
 - Pendiente de validación manual: tap en fila del App Drawer vibra sutilmente; tap en app/clock/date/screen-time del escritorio vibra sutilmente; tap en filas del selector de carpetas vibra sutilmente; swipe izquierda/derecha vibra solo si el gesto está habilitado; doble toque vibra solo si `lockModeOn` está activado; no vibra en auto-launch por búsqueda ni en long-press/gestos deshabilitados; no hay doble vibración perceptible al abrir el drawer por swipe up.
 
-Resultados reales (2026-12-30, sincronización con upstream `abef86a` y retirada de MOD-016 — merge en curso, sin commit todavía):
+Resultados reales (2026-12-30, sincronización con upstream `abef86a` y retirada de MOD-016, merge `4620c6d`):
 
 - `./gradlew testDebugUnitTest assembleDebug --console=plain`: **BUILD SUCCESSFUL** (también repetido tras los últimos ajustes junto con `lintDebug --continue`). APK debug generado (`app/build/outputs/apk/debug/app-debug.apk`).
 - `testDebugUnitTest`: **72 tests, 0 fallos, 0 errores, 0 omitidos**. Incluye los tests previos del fork (carpetas, `PrefsBackupTest`, `ShortcutIdentityTest`) y los nuevos venidos de upstream (`CalculatorTest`, `DrawerSearchTest`, `AppSearchMatcherTest`, `LauncherThemeTest`).
@@ -268,35 +271,35 @@ Resultados reales (2026-12-31, tras MOD-023):
 - `gradle testDebugUnitTest assembleDebug --console=plain` (Gradle 8.11.1, JDK 21, en una copia del árbol de trabajo): **BUILD SUCCESSFUL**.
 - `testDebugUnitTest`: **98 tests, 0 fallos, 0 errores, 0 omitidos** (4 nuevos en `FolderUnreadableDataTest`; 3 fallaban con el código anterior).
 - `lintDebug` y `assembleRelease`: no ejecutados.
-- Pendiente de validación manual: carpetas en el escritorio y en gestos siguen mostrándose y abriéndose igual. Los datos ilegibles solo se han probado en JVM.
+- Validado por el usuario en dispositivo (2026-12-31); los datos ilegibles solo se han probado en JVM.
 
 Resultados reales (2026-12-31, tras MOD-024):
 
 - `gradle testDebugUnitTest assembleDebug --console=plain` (Gradle 8.11.1, JDK 21, en una copia del árbol de trabajo): **BUILD SUCCESSFUL**.
 - `testDebugUnitTest`: **104 tests, 0 fallos, 0 errores, 0 omitidos** (6 nuevos en `FolderSearchTest`; 4 fallaban con el código anterior).
 - `lintDebug` y `assembleRelease`: no ejecutados.
-- Pendiente de validación manual: buscar por nombre una app del espacio privado desbloqueado y bloqueado, y un paquete con varios iconos.
+- Validado por el usuario en dispositivo (2026-12-31).
 
 Resultados reales (2026-12-31, tras MOD-025):
 
 - `gradle testDebugUnitTest assembleDebug --console=plain` (Gradle 8.11.1, JDK 21, en una copia del árbol de trabajo): **BUILD SUCCESSFUL**.
 - `testDebugUnitTest`: **109 tests, 0 fallos, 0 errores, 0 omitidos** (5 nuevos y 1 adaptado en `FolderSearchTest`; 5 de esos 6 fallaban con el código anterior).
 - `lintDebug` y `assembleRelease`: no ejecutados.
-- Pendiente de validación manual: orden de los resultados, «Quitar» sobre resultados de subcarpetas, «Borrar» en shortcuts desde la raíz y carpeta con una app de varios iconos.
+- Validado por el usuario en dispositivo (2026-12-31).
 
 Resultados reales (2026-12-31, tras MOD-026):
 
 - `gradle testDebugUnitTest assembleDebug --console=plain` (Gradle 8.11.1, JDK 21, en una copia del árbol de trabajo): **BUILD SUCCESSFUL**.
 - `testDebugUnitTest`: **113 tests, 0 fallos, 0 errores, 0 omitidos** (4 nuevos en `FolderRulesTest`; 2 fallaban con el código anterior).
 - `lintDebug` y `assembleRelease`: no ejecutados.
-- Pendiente de validación manual: elegir app para reloj, calendario y tiempo de uso, y mover una carpeta donde ya hay otra con su nombre.
+- Validado por el usuario en dispositivo (2026-12-31).
 
 Resultados reales (2026-12-31, tras MOD-027):
 
 - `gradle testDebugUnitTest assembleDebug --console=plain` (Gradle 8.11.1, JDK 21, en una copia del árbol de trabajo): **BUILD SUCCESSFUL**.
 - `testDebugUnitTest`: **116 tests, 0 fallos, 0 errores, 0 omitidos** (3 nuevos en `FolderNavigationTest`; 2 fallaban con el código anterior). El botón de renombrar un hueco no tiene prueba automática.
 - `lintDebug` y `assembleRelease`: no ejecutados.
-- Pendiente de validación manual: Atrás tras el selector con una carpeta abierta desde Inicio y desde un gesto, y renombrar un hueco con carpeta (nombre libre y repetido).
+- Validado por el usuario en dispositivo (2026-12-31).
 
 Resultados reales (2026-12-31, tras eliminar código sin uso):
 
@@ -371,8 +374,8 @@ Cualquier agente que trabaje en este repositorio debe:
 | 2026-12-21 | Vibración háptica sutil al tocar elementos de lista/escritorio (MOD-018) | App Drawer / haptics | `0eda2f0` |
 | 2026-12-21 | `EFFECT_TICK` en vibraciones (ajuste de MOD-018) | App Drawer / haptics | `f7fe53c` |
 | 2026-12-26 | Fila completa tappable en Home conservando doble toque para bloquear (ajuste MOD-018) y merge previo de upstream `0cc0a38` | Home / Infraestructura | `0fa8b1b`, merge `71e3f25` |
-| 2026-12-30 | Retirada de MOD-016 por decisión de producto (incompatible con #816, #790, #794, #802) | Búsqueda/App Drawer | En merge pendiente de commit del usuario (sin `git revert`) |
-| 2026-12-30 | Sincronización con `upstream/master` (`abef86a`): calculadora #816, Private Space #790, `DrawerSearch` #802, ocultar sin duplicados #794, a11y #808, Menu key #472, intent #712, etc., conservando carpetas, backup y MOD-017/018 | Infraestructura / Carpetas / Backup | Pendiente de commit del usuario (`git add` + commit de merge) |
+| 2026-12-30 | Retirada de MOD-016 por decisión de producto (incompatible con #816, #790, #794, #802) | Búsqueda/App Drawer | `4620c6d` (sin `git revert`) |
+| 2026-12-30 | Sincronización con `upstream/master` (`abef86a`): calculadora #816, Private Space #790, `DrawerSearch` #802, ocultar sin duplicados #794, a11y #808, Menu key #472, intent #712, etc., conservando carpetas, backup y MOD-017/018 | Infraestructura / Carpetas / Backup | `4620c6d` |
 | 2026-12-31 | Raíz del cajón según carpetas alcanzables; las carpetas en huecos ocultos o gestos desactivados se conservan (MOD-019) | Carpetas | `a0e150c` |
 | 2026-12-31 | Apps y pinned-shortcuts en un número ilimitado de carpetas (MOD-020) | Carpetas | `a0e150c` |
 | 2026-12-31 | Casilla «Conservar también en esta carpeta» en el selector (MOD-021) | Carpetas | `79c48e4` |
@@ -382,7 +385,8 @@ Cualquier agente que trabaje en este repositorio debe:
 | 2026-12-31 | Orden y retirada de resultados que están en carpetas, y todas las entradas de un paquete al abrir la carpeta (MOD-025) | Búsqueda / Carpetas | `96416e0` |
 | 2026-12-31 | Carpetas fuera de reloj, calendario y tiempo de uso, y nombres únicos al moverlas (MOD-026) | Carpetas | `9d983a2` |
 | 2026-12-31 | Carpetas en Inicio: Atrás tras el selector y renombrar un hueco (MOD-027) | Carpetas / Inicio | `70c7f4a` |
-| 2026-12-31 | Eliminar código propio sin uso: métodos de `folders/`, parámetros de `vibrateTap` y `listVersion` del adaptador. Sin cambios de comportamiento | Infraestructura | Pendiente de commit del usuario |
+| 2026-12-31 | Eliminar código propio sin uso: métodos de `folders/`, parámetros de `vibrateTap` y `listVersion` del adaptador. Sin cambios de comportamiento | Infraestructura | `a03da85` |
+| 2026-12-31 | Poner al día la documentación: merge `4620c6d`, versiones e inventario | Documentación | Pendiente de commit del usuario |
 
 ## 11. Problemas conocidos y deuda técnica
 

@@ -782,12 +782,12 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
 - Android solo entrega al launcher los pinned-shortcuts fijados por él mismo. Los fijados por otro
   launcher no aparecen ni pueden migrarse automáticamente; deben volver a fijarse desde la app de
   origen con Olauncher como launcher predeterminado.
-- La identidad de app en carpetas es `package|user`, sin actividad. Varias actividades del mismo
-  paquete se colapsan en una.
+- La identidad de app en carpetas es `package|user`, sin actividad. Las actividades de un mismo
+  paquete entran y salen juntas de una carpeta.
 - La pila de navegación no se conserva ante recreación por cambio de configuración.
 - Las referencias a apps desinstaladas o shortcuts desanclados se toleran y se ignoran.
 - Solo hay traducciones nuevas en inglés y español; el resto de locales usa inglés.
-- Tras la sincronización con upstream `abef86a` (merge pendiente de commit a 2026-12-30), lint
+- Tras la sincronización con upstream `abef86a` (merge `4620c6d`), lint
   reporta 31 errores y 112 avisos. Los 31 errores son exactamente los mismos que reporta upstream
   `abef86a` puro (medido con `lintDebug` en una copia limpia); no hay errores de lint en carpetas.
 
@@ -797,7 +797,7 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
   búsqueda, serialización del backup y las incorporadas desde upstream (`CalculatorTest`,
   `DrawerSearchTest`, `AppSearchMatcherTest`, `LauncherThemeTest`).
 - `assembleDebug` correcto tras MOD-019 a MOD-027 (2026-12-31).
-- MOD-019, MOD-020 y MOD-021 validadas por el usuario en dispositivo (2026-12-31). Pendiente la de MOD-022 a MOD-027.
+- MOD-019 a MOD-027 validadas por el usuario en dispositivo (2026-12-31).
 - Pruebas manuales de creación, selección, anidamiento, renombrado, retirada, escritorio, swipe,
   persistencia y navegación.
 - Pendiente una pasada completa de aceptación tras la sincronización con `abef86a` (búsqueda
@@ -811,4 +811,4 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
 `107ee5b` (MOD-013), `8994e2f` (MOD-014), `6192b69` (MOD-015), `d8061a3` (MOD-016, **retirada**
 en la sincronización con `abef86a`), `c828508` (MOD-017), `0eda2f0`/`f7fe53c`/`0fa8b1b` (MOD-018).
 Los merges de upstream previos están en `fbad0fd` (integra `480d897`) y `71e3f25` (integra
-`0cc0a38`). El merge de `abef86a` queda pendiente del commit del usuario.
+`0cc0a38`). El merge de `abef86a` es `4620c6d`.

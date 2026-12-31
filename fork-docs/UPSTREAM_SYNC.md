@@ -37,13 +37,12 @@ Configuración esperada:
 - `origin`: repositorio del fork personalizado.
 - `upstream`: repositorio original de Olauncher.
 
-### Estado actual (2026-12-30)
+### Estado actual (2026-12-31)
 
 - `origin`: `https://github.com/ryosoftware/Olauncher.git` (fork).
 - `upstream`: `https://github.com/tanujnotes/Olauncher` (remoto ya configurado).
-- Rama `master` en `71e3f25` (merge del 2026-12-26 que integró `0cc0a38`); versión `v6.11.5-11` (`versionCode 117`).
-- Última sincronización completada en Git: merge `71e3f25` (integra `0cc0a38`; anteriormente `fbad0fd` integró `480d897`).
-- Sincronización en curso a 2026-12-30: merge de `upstream/master` `abef86a` en el árbol de trabajo. Los 8 archivos que tuvieron conflicto ya están resueltos en el working tree sin marcadores, pero **siguen sin `git add`** (aparecen como `UU` en el índice a la espera de que el usuario marque y confirme el merge). Las rutas de documentación (`fork-docs/`) tienen cambios adicionales sin `git add`.
+- Última sincronización: merge `4620c6d`, que integró `abef86a`; versión `v6.11.5-12` (`versionCode 117`).
+- Sincronización anterior: merge `71e3f25` (integró `0cc0a38`; antes, `fbad0fd` integró `480d897`).
 
 Antes de la primera sincronización:
 
@@ -246,7 +245,7 @@ Mantener un historial de las operaciones de sincronización.
 | 2026-11-20 | `480d897` | `fbad0fd` | Merge realizado | Integrados `51bd5b2` y PR #791 (solo `fastlane/`); sin conflictos |
 | 2026-12-08 | `480d897` | `6192b69` | Sin cambios nuevos | `origin` al día con el fork; entonces faltaba el remoto `upstream` (ya configurado) |
 | 2026-12-26 | `0cc0a38` | `71e3f25` | Merge realizado (por el usuario) | Merge intermedio previo a esta sesión; incluye MOD-016 (`d8061a3`), MOD-017 (`c828508`) y MOD-018 (`0eda2f0`, `f7fe53c`, `0fa8b1b`). |
-| 2026-12-30 | `abef86a` (`upstream/master`) | Pendiente del commit del usuario (`HEAD` previo `71e3f25`) | Merge en curso; conflictos resueltos en el working tree, **sin `git add`** | Merge-base `0cc0a38`. 8 archivos en conflicto: `README.md`, `MainActivity.kt`, `HomeFragment.kt`, `AppDrawerAdapter.kt`, `AppDrawerFragment.kt`, `strings.xml`, `fragment_app_drawer.xml` y `layout-land/fragment_app_drawer.xml`. MOD-016 retirada por decisión de producto. Tests (72) y `assembleDebug` en verde; lint con los mismos 31 errores que upstream puro. |
+| 2026-12-30 | `abef86a` (`upstream/master`) | `4620c6d` (primer padre `71e3f25`) | Completado | Merge-base `0cc0a38`. 8 archivos en conflicto: `README.md`, `MainActivity.kt`, `HomeFragment.kt`, `AppDrawerAdapter.kt`, `AppDrawerFragment.kt`, `strings.xml`, `fragment_app_drawer.xml` y `layout-land/fragment_app_drawer.xml`. MOD-016 retirada por decisión de producto. Tests (72) y `assembleDebug` en verde; lint con los mismos 31 errores que upstream puro. |
 
 ### 11.1 Decisiones y lecciones aprendidas en la sincronización con `abef86a` (2026-12-30)
 
@@ -362,7 +361,7 @@ El resto de la funcionalidad está aislado en `app/src/main/java/app/olauncher/f
 especialmente los enlaces con `AppModel`, `Prefs`, `MainViewModel` y el ciclo de vida de
 `MainActivity` (el launcher vuelve a Home en `onStop`).
 
-Estado de referencia para la validación (tras la sincronización con `abef86a`, pendiente de commit):
+Estado de referencia para la validación (tras la sincronización con `abef86a`, merge `4620c6d`):
 
 - **72 pruebas unitarias** (`testDebugUnitTest`: 0 fallos, 0 errores, 0 omitidas), incluidas las de
   carpetas, backup y las nuevas de upstream (`CalculatorTest`, `DrawerSearchTest`,
