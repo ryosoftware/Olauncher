@@ -598,6 +598,8 @@ La funcionalidad se considerará implementada cuando se cumplan los siguientes c
 - Añadir carpetas siempre las mueve y conserva su identificador y contenido.
 - No se producen ciclos.
 - La búsqueda abarca el nivel actual y todas sus subcarpetas, incluidos los nombres de subcarpeta.
+- La búsqueda desde la raíz encuentra también las apps del espacio privado desbloqueado y todas las
+  entradas de un paquete con varios iconos.
 - La barra de búsqueda es visible dentro de las carpetas.
 
 ### 16.3. Configuración
@@ -779,11 +781,11 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
 
 ## Pruebas
 
-- 98 pruebas unitarias (0 fallos, 0 errores; 2026-12-31), incluidas las de recorrido de subárboles para la
+- 104 pruebas unitarias (0 fallos, 0 errores; 2026-12-31), incluidas las de recorrido de subárboles para la
   búsqueda, serialización del backup y las incorporadas desde upstream (`CalculatorTest`,
   `DrawerSearchTest`, `AppSearchMatcherTest`, `LauncherThemeTest`).
-- `assembleDebug` correcto tras MOD-019 a MOD-023 (2026-12-31).
-- MOD-019, MOD-020 y MOD-021 validadas por el usuario en dispositivo (2026-12-31). Pendiente la de MOD-022 y MOD-023.
+- `assembleDebug` correcto tras MOD-019 a MOD-024 (2026-12-31).
+- MOD-019, MOD-020 y MOD-021 validadas por el usuario en dispositivo (2026-12-31). Pendiente la de MOD-022 a MOD-024.
 - Pruebas manuales de creación, selección, anidamiento, renombrado, retirada, escritorio, swipe,
   persistencia y navegación.
 - Pendiente una pasada completa de aceptación tras la sincronización con `abef86a` (búsqueda

@@ -136,7 +136,9 @@ class FolderDrawerController(context: Context) {
     /**
      * Corpus para la búsqueda: los elementos visibles del nivel actual más todo el contenido de
      * las carpetas de ese nivel y de sus subcarpetas. [resolveApps] debe incluir las apps ocultas
-     * que puedan vivir dentro de carpetas. Deduplica por identidad y conserva el orden.
+     * que puedan vivir dentro de carpetas. En la raíz incluye también [extraApps], como upstream.
+     * El contenido de carpetas que ya está visible no se repite; las distintas entradas de un mismo
+     * paquete comparten identidad y se conservan todas.
      */
     fun searchItems(
         visible: List<AppModel>,
@@ -146,18 +148,15 @@ class FolderDrawerController(context: Context) {
     ): List<AppModel> {
         if (flag != Constants.FLAG_LAUNCH_APP) return visible
 
-        val byId = HashMap<String, AppModel>()
-        (resolveApps + extraApps).forEach { item -> itemIdOf(item)?.let { byId[it] = item } }
+        val byId = (resolveApps + extraApps).distinct().groupBy { itemIdOf(it) }
+        val result = (if (isInsideFolder) visible else visible + extraApps).toMutableList()
+        val found = result.mapTo(HashSet()) { itemIdOf(it) }
 
-        val result = LinkedHashMap<String, AppModel>()
-        visible.forEach { item -> itemIdOf(item)?.let { result.putIfAbsent(it, item) } }
-
-        store.subtreeItemIds(currentFolderId).forEach { itemId ->
-            if (result.containsKey(itemId)) return@forEach
-            val item = if (store.isFolderId(itemId)) folderRow(itemId) else byId[itemId]
-            if (item != null) result[itemId] = item
+        store.subtreeItemIds(currentFolderId).filter { found.add(it) }.forEach { itemId ->
+            if (store.isFolderId(itemId)) folderRow(itemId)?.let { result.add(it) }
+            else result.addAll(byId[itemId].orEmpty())
         }
-        return result.values.toList()
+        return result
     }
 
     private fun rootItems(apps: List<AppModel>, flag: Int): MutableList<AppModel> {

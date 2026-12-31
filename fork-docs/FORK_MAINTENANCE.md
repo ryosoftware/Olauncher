@@ -83,7 +83,8 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 | MOD-020 | Apps y pinned-shortcuts en un número ilimitado de carpetas | Implementada; validada por el usuario | `folders/FolderRepository.kt`, `folders/FolderStore.kt`, tests | `a0e150c` |
 | MOD-021 | Casilla «Conservar también en esta carpeta» en el selector (mover o copiar) | Implementada; validada por el usuario | `folders/FolderPickerFragment.kt`, `folders/FolderRepository.kt`, `res/layout/folder_picker_keep.xml`, `strings_folders.xml`, tests | `79c48e4` |
 | MOD-022 | Cerrar el diálogo «Nueva carpeta» al destruirse el selector | Implementada; validación manual pendiente | `folders/FolderPickerFragment.kt`, `folders/FolderDialogs.kt` | `3bf218f` |
-| MOD-023 | Datos de carpetas ilegibles: no vaciar huecos ni gestos y conservar una copia | Implementada; validación manual pendiente | `folders/FolderRepository.kt`, `ui/HomeFragment.kt`, tests | Pendiente de commit del usuario |
+| MOD-023 | Datos de carpetas ilegibles: no vaciar huecos ni gestos y conservar una copia | Implementada; validación manual pendiente | `folders/FolderRepository.kt`, `ui/HomeFragment.kt`, tests | `3e759fc` |
+| MOD-024 | Búsqueda: recuperar las apps del espacio privado y todas las entradas de un paquete | Implementada; validación manual pendiente | `folders/FolderDrawerController.kt`, tests | Pendiente de commit del usuario |
 
 ### Detalles relevantes
 
@@ -116,6 +117,7 @@ Estados posibles: Planificada, En desarrollo, Implementada, Probada, Necesita ad
 - **MOD-021:** matiza MOD-020. Si el selector se abre desde una carpeta que contiene directamente la app o el pinned-shortcut, muestra una casilla marcada por defecto y no persistida; desmarcada, el elemento se mueve. `addItemToFolder` y `createRootFolderAndAddItem` aceptan `fromFolderId` opcional y quitan del origen en la misma escritura tras `ADDED` o `ALREADY_PRESENT`, si el destino es otro. La casilla (`folder_picker_keep.xml`) se inserta por código bajo `folderPath` para no editar `fragment_app_drawer.xml`, compartido con upstream. No cambia `FolderStore`.
 - **MOD-022:** al pulsar Inicio con el diálogo abierto, `MainActivity` vuelve a Home y destruye el selector, pero el diálogo seguía visible y confirmar usaba un fragmento ya desvinculado. `showFolderNameDialog` devuelve el diálogo y `FolderPickerFragment` lo cierra en `onDestroyView`, como `SettingsFragment` con los suyos. El nombre a medio escribir se descarta.
 - **MOD-023:** con `FOLDERS_DATA` dañado o de otra versión, `reconcileExternalRefs` y `HomeFragment` vaciaban los huecos y gestos con carpeta, y la siguiente edición sobrescribía los datos. Ahora no se vacían: el hueco se muestra vacío y se recupera si los datos vuelven a ser legibles. Antes de sobrescribir un texto que no se lee por completo (`serialize(deserialize(texto)) != texto`), `save` lo copia en `FOLDERS_DATA_UNREADABLE`; solo se guarda la última copia y se recupera a mano (va incluida en el backup de ajustes). En `HomeFragment` solo cambia el bloque de carpetas del fork dentro de `setHomeAppText`.
+- **MOD-024:** corrige dos regresiones de MOD-011 frente a upstream. `searchItems` no incluía las apps del espacio privado desbloqueado (solo si estaban en una carpeta) y deduplicaba por `package|user`, así que de un paquete con varias actividades quedaba una. Ahora la raíz añade `extraApps` y solo se descarta el contenido de carpetas que ya está visible. Dentro de una carpeta el espacio privado sigue sin buscarse, salvo lo que contenga la carpeta. No cambia ningún archivo de upstream.
 
 ## 6. Arquitectura y decisiones de implementación
 
@@ -139,7 +141,7 @@ Comprobado con `git diff 2606973..HEAD` y el árbol de trabajo.
 | Archivo | Funcionalidad | Motivo | Riesgo de conflicto |
 |---|---|---|---|
 | `app/src/main/java/app/olauncher/folders/` (10 archivos) | Carpetas | Lógica nueva aislada | Bajo |
-| `app/src/test/java/app/olauncher/folders/` (6 archivos) | Carpetas | Pruebas del modelo, del repositorio y de la raíz del cajón (MOD-019, MOD-020, MOD-023); `FakeContext.kt` aporta las preferencias en memoria | Bajo |
+| `app/src/test/java/app/olauncher/folders/` (7 archivos) | Carpetas | Pruebas del modelo, del repositorio y de la raíz del cajón (MOD-019, MOD-020, MOD-023, MOD-024); `FakeContext.kt` aporta las preferencias en memoria | Bajo |
 | `app/src/test/java/android/os/` (`Process.java`, `UserHandle.java`) | Carpetas | Dobles mínimos para ejecutar en JVM las pruebas de MOD-019 y MOD-020 | Bajo |
 | `app/src/main/java/app/olauncher/backup/` (2 archivos) | Backup/restore | Núcleo JSON y controlador de UI aislados | Bajo |
 | `app/src/test/java/app/olauncher/backup/PrefsBackupTest.kt` | Backup/restore | Pruebas de serialización | Bajo |
@@ -262,6 +264,13 @@ Resultados reales (2026-12-31, tras MOD-023):
 - `lintDebug` y `assembleRelease`: no ejecutados.
 - Pendiente de validación manual: carpetas en el escritorio y en gestos siguen mostrándose y abriéndose igual. Los datos ilegibles solo se han probado en JVM.
 
+Resultados reales (2026-12-31, tras MOD-024):
+
+- `gradle testDebugUnitTest assembleDebug --console=plain` (Gradle 8.11.1, JDK 21, en una copia del árbol de trabajo): **BUILD SUCCESSFUL**.
+- `testDebugUnitTest`: **104 tests, 0 fallos, 0 errores, 0 omitidos** (6 nuevos en `FolderSearchTest`; 4 fallaban con el código anterior).
+- `lintDebug` y `assembleRelease`: no ejecutados.
+- Pendiente de validación manual: buscar por nombre una app del espacio privado desbloqueado y bloqueado, y un paquete con varios iconos.
+
 Pruebas manuales realizadas durante el desarrollo:
 
 - Crear, abrir, anidar, renombrar y quitar carpetas.
@@ -334,7 +343,8 @@ Cualquier agente que trabaje en este repositorio debe:
 | 2026-12-31 | Apps y pinned-shortcuts en un número ilimitado de carpetas (MOD-020) | Carpetas | `a0e150c` |
 | 2026-12-31 | Casilla «Conservar también en esta carpeta» en el selector (MOD-021) | Carpetas | `79c48e4` |
 | 2026-12-31 | Cerrar el diálogo «Nueva carpeta» al destruirse el selector (MOD-022) | Carpetas | `3bf218f` |
-| 2026-12-31 | Datos de carpetas ilegibles: no vaciar huecos ni gestos y conservar una copia (MOD-023) | Carpetas | Pendiente de commit del usuario |
+| 2026-12-31 | Datos de carpetas ilegibles: no vaciar huecos ni gestos y conservar una copia (MOD-023) | Carpetas | `3e759fc` |
+| 2026-12-31 | Búsqueda: recuperar las apps del espacio privado y todas las entradas de un paquete (MOD-024) | Búsqueda | Pendiente de commit del usuario |
 
 ## 11. Problemas conocidos y deuda técnica
 
@@ -347,7 +357,7 @@ Cualquier agente que trabaje en este repositorio debe:
 - Al abrir una carpeta desde un resultado de búsqueda, Atrás vuelve al nivel donde se estaba buscando, no a la carpeta padre real del resultado.
 - La pila de navegación de carpetas es interna al fragmento y no se conserva ante recreación por configuración.
 - Los pinned-shortcuts fijados por otro launcher no son visibles para Olauncher; hay que volver a fijarlos desde la app de origen.
-- La identidad de app dentro de carpetas es `package|user`, sin actividad; varias actividades del mismo paquete se colapsan.
+- La identidad de app dentro de carpetas es `package|user`, sin actividad; varias actividades del mismo paquete entran y salen juntas de una carpeta y, al abrirla, solo se ve una (la búsqueda desde la raíz las encuentra todas, MOD-024).
 - Las referencias a apps desinstaladas o shortcuts desanclados se toleran y se ignoran hasta que vuelvan a existir.
 - Las cadenas nuevas de carpetas y de backup solo están traducidas a inglés y español; el resto usa inglés.
 - El backup/restore es manual y no cifrado; el JSON contiene ajustes, apps ocultas, carpetas y referencias. No se hace copia automática previa al restore.
