@@ -69,11 +69,16 @@ class FolderRepository(context: Context) {
     /**
      * Crea una carpeta en la raíz (o reutiliza la existente con ese nombre) y añade el elemento en
      * una sola operación. Si la creación fuese nueva y el alta fallara, la carpeta se revierte.
+     * [fromFolderId] como en [addItemToFolder].
      */
-    fun createRootFolderAndAddItem(name: String, itemId: String): FolderStore.AddResult = edit { store ->
+    fun createRootFolderAndAddItem(
+        name: String,
+        itemId: String,
+        fromFolderId: String? = null,
+    ): FolderStore.AddResult = edit { store ->
         val existing = store.findFolderByName(parentId = null, name = name)
         val folderId = existing ?: store.createFolder(name)
-        val result = store.addToFolder(folderId, itemId)
+        val result = store.addAndLeave(folderId, itemId, fromFolderId)
         if (existing == null && result != FolderStore.AddResult.ADDED) {
             store.removeExternalRef(FolderStore.LOCATION_DRAWER, folderId)
         }
@@ -118,9 +123,29 @@ class FolderRepository(context: Context) {
     /**
      * Añade [itemId] a [folderId]. Las aplicaciones y los pinned-shortcuts conservan sus otras
      * carpetas, sin límite. Las carpetas siempre se mueven, nunca se duplican.
+     *
+     * Con [fromFolderId] el elemento se mueve: además se quita de esa carpeta, salvo que sea el
+     * destino o que el alta falle.
      */
-    fun addItemToFolder(folderId: String, itemId: String): FolderStore.AddResult =
-        edit { it.addToFolder(folderId, itemId) }
+    fun addItemToFolder(
+        folderId: String,
+        itemId: String,
+        fromFolderId: String? = null,
+    ): FolderStore.AddResult = edit { it.addAndLeave(folderId, itemId, fromFolderId) }
+
+    private fun FolderStore.addAndLeave(
+        folderId: String,
+        itemId: String,
+        fromFolderId: String?,
+    ): FolderStore.AddResult {
+        val result = addToFolder(folderId, itemId)
+        val isInTarget = result == FolderStore.AddResult.ADDED ||
+                result == FolderStore.AddResult.ALREADY_PRESENT
+        if (isInTarget && fromFolderId != null && fromFolderId != folderId) {
+            removeFromFolder(fromFolderId, itemId)
+        }
+        return result
+    }
 
     fun removeItemFromFolder(folderId: String, itemId: String): Boolean =
         edit { it.removeFromFolder(folderId, itemId) }

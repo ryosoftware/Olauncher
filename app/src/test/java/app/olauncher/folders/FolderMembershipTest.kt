@@ -30,6 +30,77 @@ class FolderMembershipTest {
         assertEquals(listOf(first, second), repository.containingFolders(itemId))
     }
 
+    private fun assertMoves(itemId: String) {
+        val source = repository.createFolder("F1")
+        val target = repository.createFolder("F2")
+        repository.addItemToFolder(source, itemId)
+
+        assertEquals(FolderStore.AddResult.ADDED, repository.addItemToFolder(target, itemId, source))
+        assertEquals(listOf(target), repository.containingFolders(itemId))
+    }
+
+    @Test
+    fun `mover una app la quita de la carpeta de origen`() {
+        assertMoves(alfaId)
+    }
+
+    @Test
+    fun `mover un shortcut lo quita de la carpeta de origen`() {
+        assertMoves(shortcutId)
+    }
+
+    @Test
+    fun `mover no afecta a una tercera carpeta`() {
+        val source = repository.createFolder("F1")
+        val target = repository.createFolder("F2")
+        val other = repository.createFolder("F3")
+        repository.addItemToFolder(source, alfaId)
+        repository.addItemToFolder(other, alfaId)
+
+        repository.addItemToFolder(target, alfaId, source)
+
+        assertEquals(listOf(target, other), repository.containingFolders(alfaId))
+    }
+
+    @Test
+    fun `mover a una carpeta que ya lo contenia lo quita del origen`() {
+        val source = repository.createFolder("F1")
+        val target = repository.createFolder("F2")
+        repository.addItemToFolder(source, alfaId)
+        repository.addItemToFolder(target, alfaId)
+
+        assertEquals(
+            FolderStore.AddResult.ALREADY_PRESENT,
+            repository.addItemToFolder(target, alfaId, source),
+        )
+        assertEquals(listOf(target), repository.containingFolders(alfaId))
+    }
+
+    @Test
+    fun `no se quita nada si el destino es el origen o no existe`() {
+        val source = repository.createFolder("F1")
+        repository.addItemToFolder(source, alfaId)
+
+        repository.addItemToFolder(source, alfaId, source)
+        assertEquals(listOf(source), repository.containingFolders(alfaId))
+
+        assertEquals(
+            FolderStore.AddResult.FOLDER_NOT_FOUND,
+            repository.addItemToFolder("folder:no-existe", alfaId, source),
+        )
+        assertEquals(listOf(source), repository.containingFolders(alfaId))
+    }
+
+    @Test
+    fun `crear una carpeta desde el selector puede mover la app`() {
+        val source = repository.createFolder("F1")
+        repository.addItemToFolder(source, alfaId)
+
+        repository.createRootFolderAndAddItem("F2", alfaId, source)
+
+        assertEquals(listOf("F2"), repository.containingFolders(alfaId).map { repository.folderName(it) })
+    }
+
     @Test
     fun `anadir una app a una segunda carpeta la conserva en ambas`() {
         assertInBothFolders(alfaId)

@@ -101,13 +101,28 @@ Ejemplos de destinos:
 
 La selección de una carpeta debe ejecutar la operación correspondiente según el tipo de elemento.
 
+### 4.1. «Conservar también en esta carpeta»
+
+Cuando el selector se abre desde una carpeta y el elemento es una aplicación o un pinned-shortcut
+hijo directo de ella, se muestra la casilla «Conservar también en esta carpeta» encima de la lista:
+
+- Marcada (valor al abrir; no se guarda como preferencia): el elemento se añade al destino y sigue en
+  la carpeta actual.
+- Desmarcada: el elemento se mueve; se añade al destino y se quita de la carpeta actual en la misma
+  operación. También si el destino ya lo contenía.
+- Si el destino es la carpeta actual o el alta falla, no se quita nada.
+- Se aplica igual a «Nueva carpeta».
+- No se muestra desde la raíz, para carpetas (siempre se mueven) ni para resultados de búsqueda que
+  están en subcarpetas.
+
 ## 5. Añadir elementos a carpetas existentes
 
 ### 5.1. Aplicaciones
 
 Añadir una aplicación a una carpeta crea una referencia en la carpeta de destino, con independencia de `allowDuplicateItems`:
 
-- No se elimina de otras carpetas; puede estar en cualquier número de ellas, sin límite.
+- No se elimina de otras carpetas (salvo la actual si se desmarca la casilla de 4.1); puede estar en
+  cualquier número de ellas, sin límite.
 - Con `allowDuplicateItems = false`, deja de mostrarse en la raíz del App Drawer mientras esté en alguna carpeta alcanzable desde el cajón (ver 12.1).
 - Con `allowDuplicateItems = true`, sigue mostrándose también en la raíz.
 - Quitarla de una carpeta no afecta a las demás.
@@ -117,7 +132,7 @@ La aplicación seguirá instalada en el dispositivo.
 
 ### 5.2. Pinned-shortcuts
 
-Siguen las mismas reglas que las aplicaciones (5.1): pueden estar en cualquier número de carpetas, sin límite, y añadirlos a una no los retira de las demás.
+Siguen las mismas reglas que las aplicaciones (5.1): pueden estar en cualquier número de carpetas, sin límite, y añadirlos a una no los retira de las demás (salvo lo previsto en 4.1).
 
 No se aplicará el comportamiento de ocultar utilizado para las aplicaciones normales (la lista de apps ocultas por el usuario).
 
@@ -148,8 +163,8 @@ Al seleccionarla:
 
 El comportamiento posterior dependerá del tipo de elemento:
 
-- Aplicación: se añadirá a la nueva carpeta sin retirarla de las demás.
-- Pinned-shortcut: se añadirá a la nueva carpeta sin retirarlo de las demás.
+- Aplicación: se añadirá a la nueva carpeta sin retirarla de las demás (salvo lo previsto en 4.1).
+- Pinned-shortcut: se añadirá a la nueva carpeta sin retirarlo de las demás (salvo lo previsto en 4.1).
 - Carpeta: se moverá a la nueva carpeta.
 
 ### 6.1. Nombres duplicados
@@ -576,7 +591,10 @@ La funcionalidad se considerará implementada cuando se cumplan los siguientes c
 - Una carpeta creada desde este flujo se crea en la raíz.
 - El selector ofrece «Mover a la raíz» para carpetas anidadas y la mueve a la raíz del App Drawer.
 - Los nombres duplicados dentro de un mismo nivel reutilizan la carpeta existente.
-- Añadir aplicaciones o pinned-shortcuts a una carpeta no los retira de otras carpetas.
+- Añadir aplicaciones o pinned-shortcuts a una carpeta no los retira de otras carpetas, salvo de la
+  actual si se desmarca «Conservar también en esta carpeta».
+- La casilla solo aparece para apps y pinned-shortcuts hijos directos de la carpeta abierta y está
+  marcada al abrir el selector.
 - Añadir carpetas siempre las mueve y conserva su identificador y contenido.
 - No se producen ciclos.
 - La búsqueda abarca el nivel actual y todas sus subcarpetas, incluidos los nombres de subcarpeta.
@@ -703,7 +721,8 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
   volver del selector con `savedStateHandle`.
 - `FolderPickerFragment` es una pantalla completa que reutiliza el layout del App Drawer; muestra
   rutas completas, excluye destinos cíclicos, ofrece «Move to root» para carpetas anidadas y deja
-  «New folder» como último elemento.
+  «New folder» como último elemento. La casilla de 4.1 es un layout propio
+  (`folder_picker_keep.xml`) que se inserta bajo el título, sin tocar el layout compartido.
 - El contenido de carpeta se resuelve con `currentAppList` y las apps ocultas del `ViewModel`, sin
   volver a ejecutar un escaneo completo de aplicaciones.
 - El backup/restore manual de ajustes copia el `SharedPreferences` completo, por lo que incluye
@@ -758,11 +777,11 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
 
 ## Pruebas
 
-- 88 pruebas unitarias (0 fallos, 0 errores; 2026-12-31), incluidas las de recorrido de subárboles para la
+- 94 pruebas unitarias (0 fallos, 0 errores; 2026-12-31), incluidas las de recorrido de subárboles para la
   búsqueda, serialización del backup y las incorporadas desde upstream (`CalculatorTest`,
   `DrawerSearchTest`, `AppSearchMatcherTest`, `LauncherThemeTest`).
-- `assembleDebug` correcto tras MOD-019 y MOD-020 (2026-12-31).
-- Pendiente la validación manual de MOD-019 y MOD-020.
+- `assembleDebug` correcto tras MOD-019, MOD-020 y MOD-021 (2026-12-31).
+- Pendiente la validación manual de MOD-019, MOD-020 y MOD-021.
 - Pruebas manuales de creación, selección, anidamiento, renombrado, retirada, escritorio, swipe,
   persistencia y navegación.
 - Pendiente una pasada completa de aceptación tras la sincronización con `abef86a` (búsqueda

@@ -12,4 +12,5 @@
     <string name="create">Crear</string>
     <string name="folder_delete">Borrar</string>
     <string name="folder_not_found">Carpeta no encontrada</string>
+    <string name="keep_in_current_folder">Conservar también en esta carpeta</string>
 </resources>

@@ -12,4 +12,5 @@
     <string name="create">Create</string>
     <string name="folder_delete">Delete</string>
     <string name="folder_not_found">Folder not found</string>
+    <string name="keep_in_current_folder">Keep in this folder too</string>
 </resources>

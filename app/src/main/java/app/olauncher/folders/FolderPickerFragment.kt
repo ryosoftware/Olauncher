@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.CheckBox
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.widget.SearchView
 import androidx.navigation.fragment.findNavController
@@ -50,6 +51,7 @@ class FolderPickerFragment : BaseFragment() {
         }
         currentFolderId = arguments?.getString(ARG_PICKER_CURRENT_FOLDER)
         showMoveToRoot = repository.isNestedFolder(itemId)
+        addKeepCheckBox()
 
         requireActivity().onBackPressedDispatcher.addCallback(
             viewLifecycleOwner,
@@ -82,6 +84,24 @@ class FolderPickerFragment : BaseFragment() {
         loadDestinations()
     }
 
+    /**
+     * «Conservar también en esta carpeta», solo para apps y pinned-shortcuts que son hijos directos
+     * de la carpeta abierta: las carpetas siempre se mueven.
+     */
+    private fun addKeepCheckBox() {
+        val folderId = currentFolderId ?: return
+        if (isFolderMarker(itemId) || folderId !in repository.containingFolders(itemId)) return
+        val root = binding.root as ViewGroup
+        val checkBox = layoutInflater.inflate(R.layout.folder_picker_keep, root, false)
+        root.addView(checkBox, root.indexOfChild(binding.folderPath) + 1)
+    }
+
+    /** Carpeta de la que quitar el elemento: `null` si no hay casilla o está marcada. */
+    private fun folderToLeave(): String? {
+        val keep = binding.root.findViewById<CheckBox>(R.id.keepInCurrentFolder)
+        return currentFolderId.takeIf { keep?.isChecked == false }
+    }
+
     private fun loadDestinations() {
         destinations = repository.destinationsFor(itemId)
         applyFilter(binding.search.query.toString())
@@ -94,7 +114,7 @@ class FolderPickerFragment : BaseFragment() {
     }
 
     private fun addToFolder(folderId: String) {
-        handleResult(repository.addItemToFolder(folderId, itemId))
+        handleResult(repository.addItemToFolder(folderId, itemId, folderToLeave()))
     }
 
     private fun moveToRoot() {
@@ -114,8 +134,9 @@ class FolderPickerFragment : BaseFragment() {
     }
 
     private fun showNewFolderDialog() {
+        val fromFolderId = folderToLeave()
         showFolderNameDialog(requireContext()) { name ->
-            handleResult(repository.createRootFolderAndAddItem(name, itemId))
+            handleResult(repository.createRootFolderAndAddItem(name, itemId, fromFolderId))
         }
     }
 
