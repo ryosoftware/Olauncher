@@ -5,6 +5,10 @@
 /.idea/
 .DS_Store
 /build
+/captures
+.externalNativeBuild
+.cxx
+google-services.json
 local.properties
 key.properties
 app/build/
