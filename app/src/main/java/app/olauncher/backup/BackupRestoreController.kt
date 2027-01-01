@@ -118,7 +118,7 @@ class BackupRestoreController(
         dialog = context.createDialog(
             title = R.string.restore_confirm_title,
             action = R.string.restore_settings_action,
-            message = R.string.restore_confirm_message,
+            message = context.getText(R.string.restore_confirm_message),
             neutral = R.string.cancel,
             onAction = { applyRestore(values) },
         ).also { it.showRespectingStatusBar() }

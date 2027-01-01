@@ -2,18 +2,19 @@ package app.olauncher.ui
 
 import android.content.Context
 import android.content.pm.LauncherApps
+import android.content.res.ColorStateList
 import android.os.UserHandle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.Filter
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -24,7 +25,9 @@ import app.olauncher.databinding.AdapterAppDrawerBinding
 import app.olauncher.databinding.AdapterPrivateSpaceHeaderBinding
 import app.olauncher.folders.isFolderMarker
 import app.olauncher.helper.appLabelMatches
+import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hideKeyboard
+import app.olauncher.helper.isEinkDisplay
 import app.olauncher.helper.isSystemApp
 import app.olauncher.helper.matchesPrivateSpaceLabel
 import app.olauncher.helper.vibrateTap
@@ -254,16 +257,17 @@ class AppDrawerAdapter(
         appFilter.filter(search.query)
     }
 
-    fun launchFirstInList() {
-        when (val first = currentList.firstOrNull()) {
+    // Enter can arrive before the asynchronous filter or DiffUtil has caught up.
+    fun launchFirstMatch(query: String): Boolean {
+        val first = filterRows(appsList, searchCorpus, query).firstOrNull() ?: return false
+        when (first) {
             is AppModel.PrivateSpaceHeader -> if (first.isLocked) {
                 privateUnlockOffered = true
                 privateSpaceToggleListener(false)
             }
-
-            null -> return
             else -> if (first.appPackage.isNotEmpty()) appClickListener(first)
         }
+        return true
     }
 
     class PrivateSpaceHeaderViewHolder(private val binding: AdapterPrivateSpaceHeaderBinding) :
@@ -329,8 +333,10 @@ class AppDrawerAdapter(
             otherProfileIndicator.isVisible = appModel.user != myUserHandle
 
             appTitle.setOnClickListener {
-                root.context.vibrateTap()
-                clickListener(appModel)
+                if (hasActions) {
+                    root.context.vibrateTap()
+                    clickListener(appModel)
+                }
             }
 
             appTitle.setOnLongClickListener {
@@ -346,12 +352,9 @@ class AppDrawerAdapter(
                     appHide.isVisible = !(isShortcut && !inFolder)
                     // Añadir a carpeta solo tiene sentido en el App Drawer real
                     appFolder.isVisible = flag == Constants.FLAG_LAUNCH_APP
-                    appDelete.alpha = when (
+                    appDelete.showAvailability(
                         appModel is AppModel.PinnedShortcut || !root.context.isSystemApp(appModel.appPackage, appModel.user)
-                    ) {
-                        true -> 1.0f
-                        false -> 0.5f
-                    }
+                    )
                     // «Borrar», no «Quitar»: elimina el shortcut del todo, no solo de una carpeta
                     appDelete.text = if (appModel is AppModel.PinnedShortcut)
                         root.context.getString(R.string.folder_delete)
@@ -372,7 +375,7 @@ class AppDrawerAdapter(
                         R.drawable.ic_hide
                     appHide.setCompoundDrawablesWithIntrinsicBounds(0, hideIcon, 0, 0)
                     appTitle.visibility = View.INVISIBLE
-                    appHide.alpha = 1.0f
+                    appHide.showAvailability(true)
                     appHideLayout.visibility = View.VISIBLE
                     // Only allow renaming non hidden apps
                     appRename.isVisible = flag != Constants.FLAG_HIDDEN_APPS
@@ -398,52 +401,22 @@ class AppDrawerAdapter(
                 appTitle.visibility = if (hasFocus) View.INVISIBLE else View.VISIBLE
                 root.requestApplyInsets()
             }
-            etAppRename.addTextChangedListener(object : TextWatcher {
-                override fun afterTextChanged(s: Editable?) {
-                    etAppRename.hint = if (isFolder) ""
-                    else getAppName(etAppRename.context, appModel.appPackage, appModel.user)
-                }
-
-                override fun beforeTextChanged(
-                    s: CharSequence?,
-                    start: Int,
-                    count: Int,
-                    after: Int,
-                ) {
-                }
-
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                    etAppRename.hint = ""
-                }
-            })
-            etAppRename.setOnEditorActionListener { _, actionCode, _ ->
-                if (actionCode == EditorInfo.IME_ACTION_DONE) {
-                    val renameLabel = etAppRename.text.toString().trim()
-                    if (renameLabel.isNotBlank() && hasActions) {
-                        appRenameListener(appModel, renameLabel)
-                        renameLayout.visibility = View.GONE
-                    }
-                    true
-                }
-                false
-            }
-            tvSaveRename.setOnClickListener {
+            fun saveRename() {
+                // Las carpetas no tienen hint: con el texto vacío conservan su nombre actual
+                val name = etAppRename.text.toString().trim().ifBlank { etAppRename.hint.toString() }
                 etAppRename.hideKeyboard()
-                val renameLabel = etAppRename.text.toString().trim()
-                if (renameLabel.isNotBlank() && hasActions) {
-                    appRenameListener(appModel, renameLabel)
-                    renameLayout.visibility = View.GONE
-                } else if (isFolder) {
-                    // El nombre de una carpeta no puede quedar vacío: se conserva el actual
-                    renameLayout.visibility = View.GONE
-                } else {
-                    appRenameListener(
-                        appModel,
-                        getAppName(etAppRename.context, appModel.appPackage, appModel.user)
-                    )
-                    renameLayout.visibility = View.GONE
+                renameLayout.visibility = View.GONE
+                appTitle.visibility = View.VISIBLE
+                if (name.isNotBlank() && hasActions) {
+                    appRenameListener(appModel, name)
                 }
             }
+            etAppRename.setOnEditorActionListener { _, actionCode, _ ->
+                if (actionCode != EditorInfo.IME_ACTION_DONE) return@setOnEditorActionListener false
+                saveRename()
+                true
+            }
+            tvSaveRename.setOnClickListener { saveRename() }
             appInfo.setOnClickListener { appInfoListener(appModel) }
             appDelete.setOnClickListener { appDeleteListener(appModel) }
             appMenuClose.setOnClickListener {
@@ -460,6 +433,17 @@ class AppDrawerAdapter(
                 appHideLayout.visibility = View.GONE
                 appTitle.visibility = View.VISIBLE
                 appFolderListener(appModel)
+            }
+        }
+
+        // Unavailable actions still respond with an explanation.
+        private fun TextView.showAvailability(available: Boolean) {
+            if (context.isEinkDisplay()) {
+                val color = context.getColorFromAttr(if (available) R.attr.primaryColor else R.attr.primaryColorTrans50)
+                setTextColor(color)
+                TextViewCompat.setCompoundDrawableTintList(this, ColorStateList.valueOf(color))
+            } else {
+                alpha = if (available) 1f else 0.5f
             }
         }
 

@@ -37,12 +37,12 @@ Configuración esperada:
 - `origin`: repositorio del fork personalizado.
 - `upstream`: repositorio original de Olauncher.
 
-### Estado actual (2026-12-31)
+### Estado actual (2027-01-01)
 
 - `origin`: `https://github.com/ryosoftware/Olauncher.git` (fork).
 - `upstream`: `https://github.com/tanujnotes/Olauncher` (remoto ya configurado).
-- Última sincronización: merge `4620c6d`, que integró `abef86a`; versión `v6.11.5-12` (`versionCode 117`).
-- Sincronización anterior: merge `71e3f25` (integró `0cc0a38`; antes, `fbad0fd` integró `480d897`).
+- Última sincronización: `800ddb0` (v7.1.1), con el merge pendiente de commit; versión `v7.1.1-1` (`versionCode 118`).
+- Sincronizaciones anteriores: merge `4620c6d` (integró `abef86a`) y merge `71e3f25` (integró `0cc0a38`; antes, `fbad0fd` integró `480d897`).
 
 Antes de la primera sincronización:
 
@@ -246,6 +246,7 @@ Mantener un historial de las operaciones de sincronización.
 | 2026-12-08 | `480d897` | `6192b69` | Sin cambios nuevos | `origin` al día con el fork; entonces faltaba el remoto `upstream` (ya configurado) |
 | 2026-12-26 | `0cc0a38` | `71e3f25` | Merge realizado (por el usuario) | Merge intermedio previo a esta sesión; incluye MOD-016 (`d8061a3`), MOD-017 (`c828508`) y MOD-018 (`0eda2f0`, `f7fe53c`, `0fa8b1b`). |
 | 2026-12-30 | `abef86a` (`upstream/master`) | `4620c6d` (primer padre `71e3f25`) | Completado | Merge-base `0cc0a38`. 8 archivos en conflicto: `README.md`, `MainActivity.kt`, `HomeFragment.kt`, `AppDrawerAdapter.kt`, `AppDrawerFragment.kt`, `strings.xml`, `fragment_app_drawer.xml` y `layout-land/fragment_app_drawer.xml`. MOD-016 retirada por decisión de producto. Tests (72) y `assembleDebug` en verde; lint con los mismos 31 errores que upstream puro. |
+| 2027-01-01 | `800ddb0` (`upstream/master`, v7.1.1) | Pendiente (primer padre `f533a2e`) | Resuelto; falta el commit y la validación en el móvil | Merge-base `abef86a`, 19 commits. 9 archivos en conflicto y 4 problemas sin marcador (11.2). 135 tests, `assembleDebug`, `assembleRelease` y lint correctos. |
 
 ### 11.1 Decisiones y lecciones aprendidas en la sincronización con `abef86a` (2026-12-30)
 
@@ -276,6 +277,23 @@ Mantener un historial de las operaciones de sincronización.
 1. Medir `lintDebug` tanto en `HEAD` como en `MERGE_HEAD` puros (se hizo con `git archive` en `/tmp/opencode`, sin tocar el repo) antes de atribuir errores de lint al merge: `HEAD` daba 22 errores / 107 avisos y upstream puro `abef86a` ya da **31 errores / 110 avisos**. Los 9 errores adicionales son de upstream sin baseline: 2 `NewApi` por `android:paddingHorizontal`/`paddingVertical` en `styles.xml` `CalculationResult` (API 26, minSdk 24) y 7 `MissingTranslation` (`lock_layout_description`, `all_apps`, `select_an_app`, `cannot_hide_pinned_shortcuts`, `settings`, `private_space_lock`, `private_space_unlock`). Los 31 errores del merge resultante son exactamente los mismos 31 de upstream puro.
 2. No fiarse de los auto-merges silenciosos: conviene cruzar todas las líneas añadidas por upstream (`git diff merge-base..MERGE_HEAD`) contra el working tree para detectar líneas revertidas sin marcador. Así se confirmó que `SettingsFragment.kt` auto-fusionó correctamente (sus diffs respecto a `HEAD` son cambios de upstream: `labelSettings()`, `setPlainWallpaperByTheme`, quitar `getHiddenApps()` de `showHiddenApps()` porque `AppDrawerFragment` ya lo llama en `FLAG_HIDDEN_APPS`, etc.), y que el `footer` con `tanuj_github` era una decisión previa del fork (anterior al merge-base `0cc0a38`), no una pérdida de este merge.
 3. Orden de resolución que funcionó bien: bloques pequeños primero (`strings.xml`, `HomeFragment.kt`, layouts, `MainActivity.kt`, `README.md`) y núcleo (`AppDrawerAdapter.kt`, `AppDrawerFragment.kt`) al final, sobrescribiendo limpio el adapter/fragment con una fusión consciente en vez de editar 8–9 bloques con marcadores.
+
+### 11.2 Decisiones y lecciones de la sincronización con `800ddb0` (2027-01-01)
+
+**Conflictos y resolución:**
+- `MainActivity.onStop`: se combinan `!keepScreenOnStop` (MOD-013) y `!isChangingConfigurations` (upstream).
+- `HomeFragment.showAppList`: vibración (MOD-017) y `getAppList()` solo para `FLAG_LAUNCH_APP`. Los selectores de huecos y gestos usan `pickerApps`, que carga `AppDrawerFragment.onStart`, para que las apps ocultas no lleguen al cajón normal.
+- `AppDrawerFragment`: `getAppList(includeHiddenApps)` de upstream, conservando la recarga incondicional de `getHiddenApps()` al ocultar.
+- `AppDrawerAdapter`: `showAvailability` y `saveRename` de upstream junto al menú, los textos y la vibración del fork. Una carpeta con el nombre vacío conserva el suyo porque no tiene `hint`.
+- `SettingsFragment` y `fragment_settings.xml`: diseño de upstream con la sección de backup, el pie de atribución y los enlaces ocultos del fork. «Valorar» y «Compartir» también se ocultan en el menú nuevo de tres puntos (`launcher_actions.xml`, `android:visible="false"`); se conservan los elementos y su código en `showLauncherMenu`. Se acepta la eliminación de `layout-land/fragment_settings.xml`.
+
+**Problemas que Git no marcó como conflicto:**
+1. `FolderDialogs.kt` usaba `DialogBaseBinding`, de un layout eliminado por upstream.
+2. `BackupRestoreController.kt` pasaba un recurso a `createDialog`, que ahora espera texto.
+3. `launchFirstMatch` llamaba a `filterRows` sin `searchCorpus`; sin él, Enter no encuentra lo que está en carpetas.
+4. `TranslationTest` exige `strings.xml` completo en todos los idiomas. Las cadenas propias van en archivos aparte (`strings_folders.xml`, `strings_backup.xml`, `strings_fork.xml`).
+
+**Lección:** tras resolver los marcadores, buscar en `folders/` y `backup/` usos de recursos o funciones que upstream haya eliminado o cambiado.
 
 ## 12. Recuperación y reversión
 
@@ -353,7 +371,7 @@ Archivos de mayor riesgo de conflicto con upstream:
 - `ui/HomeFragment.kt`
 - `res/layout/adapter_app_drawer.xml`
 - `res/layout/fragment_app_drawer.xml` y `res/layout-land/fragment_app_drawer.xml`
-- `res/layout/fragment_settings.xml` y `res/layout-land/fragment_settings.xml`
+- `res/layout/fragment_settings.xml`
 - `res/navigation/nav_graph.xml`
 
 El resto de la funcionalidad está aislado en `app/src/main/java/app/olauncher/folders/`,
@@ -361,7 +379,10 @@ El resto de la funcionalidad está aislado en `app/src/main/java/app/olauncher/f
 especialmente los enlaces con `AppModel`, `Prefs`, `MainViewModel` y el ciclo de vida de
 `MainActivity` (el launcher vuelve a Home en `onStop`).
 
-Estado de referencia para la validación (tras la sincronización con `abef86a`, merge `4620c6d`):
+Estado de referencia tras la sincronización con `800ddb0`: **135 pruebas unitarias**, 0 errores de lint
+y 110 avisos.
+
+Estado de referencia anterior (sincronización con `abef86a`, merge `4620c6d`):
 
 - **72 pruebas unitarias** (`testDebugUnitTest`: 0 fallos, 0 errores, 0 omitidas), incluidas las de
   carpetas, backup y las nuevas de upstream (`CalculatorTest`, `DrawerSearchTest`,

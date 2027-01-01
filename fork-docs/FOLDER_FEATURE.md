@@ -784,20 +784,21 @@ respecto al texto original. La especificación sigue siendo la referencia funcio
   origen con Olauncher como launcher predeterminado.
 - La identidad de app en carpetas es `package|user`, sin actividad. Las actividades de un mismo
   paquete entran y salen juntas de una carpeta.
-- La pila de navegación no se conserva ante recreación por cambio de configuración.
+- La pila de navegación no se conserva ante recreación por cambio de configuración: al girar una tableta
+  dentro de una carpeta abierta desde el cajón se vuelve a la raíz del cajón.
 - Las referencias a apps desinstaladas o shortcuts desanclados se toleran y se ignoran.
 - Solo hay traducciones nuevas en inglés y español; el resto de locales usa inglés.
-- Tras la sincronización con upstream `abef86a` (merge `4620c6d`), lint
-  reporta 31 errores y 112 avisos. Los 31 errores son exactamente los mismos que reporta upstream
-  `abef86a` puro (medido con `lintDebug` en una copia limpia); no hay errores de lint en carpetas.
+- Tras la sincronización con upstream `800ddb0`, lint da 0 errores y 110 avisos (upstream puro, 0 y 108).
 
 ## Pruebas
 
-- 116 pruebas unitarias (0 fallos, 0 errores; 2026-12-31), incluidas las de recorrido de subárboles para la
+- 135 pruebas unitarias (0 fallos, 0 errores; 2027-01-01), incluidas las de recorrido de subárboles para la
   búsqueda, serialización del backup y las incorporadas desde upstream (`CalculatorTest`,
   `DrawerSearchTest`, `AppSearchMatcherTest`, `LauncherThemeTest`).
 - `assembleDebug` correcto tras MOD-019 a MOD-027 (2026-12-31).
 - MOD-019 a MOD-027 validadas por el usuario en dispositivo (2026-12-31).
+- Sincronización con `800ddb0`: funciones de carpetas comprobadas en emulador (2027-01-01); falta la
+  validación del usuario en dispositivo.
 - Pruebas manuales de creación, selección, anidamiento, renombrado, retirada, escritorio, swipe,
   persistencia y navegación.
 - Funciones anteriores a MOD-019 y sincronización con `abef86a` validadas por el usuario en dispositivo
