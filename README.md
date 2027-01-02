@@ -17,9 +17,5 @@ ALL CREDITS GOES TO [TANUJNOTES](https://github.com/tanujnotes), THE DEVELOPER O
 - Pinned shortcuts created by another launcher cannot be imported automatically by Android; they must be pinned again with Olauncher set as the default launcher.
 - For pinned shortcuts, **Remove** (inside a folder) only takes the shortcut out of that folder, while **Delete** (in the main list) unpins it completely.
 
-## Open the app drawer without swiping
-
-Press the Menu key on the home screen. In a key mapper or automation app, start an activity with action `app.olauncher.action.OPEN_APP_DRAWER` and package `app.olauncher`. For debug builds, use `app.olauncher.debug` as the package and action prefix.
-
 ![Olauncher](https://repository-images.githubusercontent.com/278638069/db0acb80-661b-11eb-803e-926cae5dccb4)
 
